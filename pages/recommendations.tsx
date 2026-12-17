@@ -26,7 +26,6 @@ import { hasProgressed, type Progress } from '../lib/similar/progress';
 
 type Recommendation = GetRecommendationsQuery['getRecommendations'][number];
 
-const MAX_REASONS = 3;
 const WAIT_MS = 1500;
 const MAX_STALLED = 3;
 
@@ -143,17 +142,30 @@ const useSimilarSync = (
 
 const Reasons = ({ because }: { because: Recommendation['because'] }) => {
   const names = because.map(b => b.name);
-  const shown = names.slice(0, MAX_REASONS).join(', ');
-  const more = names.length - MAX_REASONS;
   return (
     <Tooltip
-      title={`Because you own ${names.join(', ')}`}
+      title={
+        <Box sx={{ p: 0.5 }}>
+          <Typography variant="body2" fontWeight={500} sx={{ mb: 0.5 }}>
+            Because you own:
+          </Typography>
+          {names.map(name => (
+            <Typography key={name} variant="body2">
+              {name}
+            </Typography>
+          ))}
+        </Box>
+      }
       arrow
       placement="bottom"
     >
-      <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
-        Because you own {shown}
-        {more > 0 ? ` +${more} more` : ''}
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        tabIndex={0}
+        sx={{ mt: 1, display: 'block', cursor: 'help' }}
+      >
+        Because you own {names.length} {names.length === 1 ? 'game' : 'games'}
       </Typography>
     </Tooltip>
   );

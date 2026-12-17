@@ -75,14 +75,14 @@ describe('getRecommendations', () => {
     expect(rank).not.toHaveBeenCalled()
   })
   it('uses session steamId, ignoring arguments, and maps result', async () => {
-    const owned = [{ id: '1', name: 'A', image: 'i', playtime: 0 }]
+    const owned = [{ id: '1', name: 'A', image: 'i', playtime: 600 }]
     vi.mocked(fetchOwnedGames).mockResolvedValue(owned as any)
     vi.mocked(rank).mockResolvedValue([
       { steamId: '9', name: 'R', image: 'ri', url: 'u', because: [{ steamId: '1', name: 'A' }] },
     ] as any)
     const out = await call(getRecommendations, { steamId: 'evil' })
     expect(fetchOwnedGames).toHaveBeenCalledWith('765')
-    expect(rank).toHaveBeenCalledWith([{ id: '1', name: 'A' }])
+    expect(rank).toHaveBeenCalledWith([{ id: '1', name: 'A', playtime: 600 }])
     expect(out).toEqual([{ id: '9', name: 'R', image: 'ri', url: 'u', because: [{ id: '1', name: 'A' }] }])
   })
 })

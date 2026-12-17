@@ -46,7 +46,7 @@ export const getRecommendations: QueryResolvers['getRecommendations'] = async (
   if (owned.length === 0) return [];
 
   const recs = await rankRecommendations(
-    owned.map((g) => ({ id: g.id, name: g.name }))
+    owned.map((g) => ({ id: g.id, name: g.name, playtime: g.playtime }))
   );
   return recs.map((r) => ({
     id: r.steamId,

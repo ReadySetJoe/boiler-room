@@ -6,3 +6,4 @@ export const MAX_SCRAPE_FAILURES = 3;
 export const SCRAPE_TIMEOUT_MS = 3000;
 export const LIBRARY_TIMEOUT_MS = 3000;
 export const BATCH_TIME_BUDGET_MS = 7000;
+export const MIN_PLAYTIME_HOURS = 2;
