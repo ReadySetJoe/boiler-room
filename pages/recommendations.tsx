@@ -22,6 +22,7 @@ import {
   GetSimilarStatusDocument,
   SyncSimilarGamesDocument,
 } from '../generated/graphql';
+import { MIN_PLAYTIME_HOURS } from '../lib/similar/constants';
 import { hasProgressed, type Progress } from '../lib/similar/progress';
 
 type Recommendation = GetRecommendationsQuery['getRecommendations'][number];
@@ -39,10 +40,7 @@ interface SyncState {
   error: string | null;
 }
 
-const useSimilarSync = (
-  onBatch: () => unknown,
-  onDone: () => unknown
-) => {
+const useSimilarSync = (onBatch: () => unknown, onDone: () => unknown) => {
   const [syncMutation] = useMutation(SyncSimilarGamesDocument);
   const [state, setState] = useState<SyncState>({
     running: false,
@@ -234,10 +232,10 @@ const RecommendationsPage = () => {
     data: statusData,
     loading: statusLoading,
     refetch: refetchStatus,
-  } = useQuery(
-    GetSimilarStatusDocument,
-    { skip: !authenticated, fetchPolicy: 'network-only' }
-  );
+  } = useQuery(GetSimilarStatusDocument, {
+    skip: !authenticated,
+    fetchPolicy: 'network-only',
+  });
   const { data, refetch } = useQuery(GetRecommendationsDocument, {
     skip: !authenticated,
   });
@@ -278,9 +276,16 @@ const RecommendationsPage = () => {
       <Typography variant="h4" sx={{ mb: 3 }}>
         Recommendations
       </Typography>
-      <Typography sx={{ mb: 3 }}>
+      <Typography sx={{ mb: 1 }}>
         Games similar to the ones in your library.
       </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        Every Steam store page has a &quot;More like this&quot; list. For each
+        game you&apos;ve played for at least {MIN_PLAYTIME_HOURS} hours, we
+        collect those suggestions and rank the ones you don&apos;t own. Games
+        you play more count for more, so a favorite you&apos;ve sunk 100 hours
+        into outweighs a few you barely touched. Hover &quot;Because you
+        own&quot; on a card to see which of your games led to it.</Typography>
       {statusLoading && <CircularProgress aria-label="Loading status" />}
       <Stack spacing={2} sx={{ mb: 3 }}>
         {sync.running && (

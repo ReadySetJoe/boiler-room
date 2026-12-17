@@ -46,34 +46,30 @@ const groupSharedGamesByNumberOfOwners = (
 
 interface GameCardProps {
   sharedGame: SharedGameItem;
+  // Off for games everyone owns: listing every owner adds nothing there.
+  showOwners: boolean;
 }
 
-const GameCard = ({ sharedGame }: GameCardProps) => {
+const OwnersList = ({ sharedGame }: { sharedGame: SharedGameItem }) => (
+  <Box sx={{ p: 0.5 }}>
+    <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+      Owned by:
+    </Typography>
+    <Stack spacing={0.5}>
+      {sharedGame.friends?.map(friend => (
+        <Stack key={friend?.id} direction="row" alignItems="center" spacing={1}>
+          <Avatar src={friend?.avatar ?? ''} sx={{ width: 20, height: 20 }} />
+          <Typography variant="body2">{friend?.name}</Typography>
+        </Stack>
+      ))}
+    </Stack>
+  </Box>
+);
+
+const GameCard = ({ sharedGame, showOwners }: GameCardProps) => {
   return (
     <Tooltip
-      title={
-        <Box sx={{ p: 0.5 }}>
-          <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
-            Owned by:
-          </Typography>
-          <Stack spacing={0.5}>
-            {sharedGame.friends?.map(friend => (
-              <Stack
-                key={friend?.id}
-                direction="row"
-                alignItems="center"
-                spacing={1}
-              >
-                <Avatar
-                  src={friend?.avatar ?? ''}
-                  sx={{ width: 20, height: 20 }}
-                />
-                <Typography variant="body2">{friend?.name}</Typography>
-              </Stack>
-            ))}
-          </Stack>
-        </Box>
-      }
+      title={showOwners ? <OwnersList sharedGame={sharedGame} /> : ''}
       arrow
       placement="top"
     >
@@ -121,21 +117,23 @@ const GameCard = ({ sharedGame }: GameCardProps) => {
           >
             {sharedGame.game?.name}
           </Typography>
-          <AvatarGroup
-            max={4}
-            sx={{
-              mt: 1,
-              '& .MuiAvatar-root': { width: 24, height: 24, fontSize: 12 },
-            }}
-          >
-            {sharedGame.friends?.map(friend => (
-              <Avatar
-                key={friend?.id}
-                src={friend?.avatar ?? ''}
-                alt={friend?.name ?? ''}
-              />
-            ))}
-          </AvatarGroup>
+          {showOwners && (
+            <AvatarGroup
+              max={4}
+              sx={{
+                mt: 1,
+                '& .MuiAvatar-root': { width: 24, height: 24, fontSize: 12 },
+              }}
+            >
+              {sharedGame.friends?.map(friend => (
+                <Avatar
+                  key={friend?.id}
+                  src={friend?.avatar ?? ''}
+                  alt={friend?.name ?? ''}
+                />
+              ))}
+            </AvatarGroup>
+          )}
         </CardContent>
       </Card>
     </Tooltip>
@@ -198,7 +196,7 @@ const BuddiesPage = () => {
       </Typography>
       <Typography sx={{ mb: 3 }}>
         Select friends to find games you all have in common. Hover over a game
-        to see who owns it.
+        owned by only some of you to see who owns it.
       </Typography>
       {loading && <CircularProgress aria-label="Loading friends" />}
       <Box
@@ -276,7 +274,10 @@ const BuddiesPage = () => {
                         lg={2}
                         key={sharedGame.game?.id}
                       >
-                        <GameCard sharedGame={sharedGame} />
+                        <GameCard
+                          sharedGame={sharedGame}
+                          showOwners={Number(numOwners) !== totalSelected}
+                        />
                       </Grid>
                     ))}
                 </Grid>

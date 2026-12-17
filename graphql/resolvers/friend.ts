@@ -37,15 +37,31 @@ export const getSharedGames: QueryResolvers['getSharedGames'] = async (
   _parent,
   { steamIds }
 ) => {
-  const friendsGamesLists = await Promise.all(
-    steamIds.map(async id => {
-      const res = await axios.get(
-        `http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${id}&include_appinfo=true&format=json`
-      );
+  const [friendsGamesLists, playerSummaries] = await Promise.all([
+    Promise.all(
+      steamIds.map(async id => {
+        const res = await axios.get(
+          `http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${id}&include_appinfo=true&format=json`
+        );
 
-      return res.data.response.games;
-    })
+        return res.data.response.games;
+      })
+    ),
+    axios.get(
+      `http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${process.env.STEAM_API_KEY}&steamids=${steamIds.join(',')}`
+    ),
+  ]);
+
+  // The client caches friends by id and shares them with getMyFriends, so a
+  // friend returned without name/avatar overwrites the good values there.
+  const playersById = new Map<string, { personaname: string; avatar: string }>(
+    (playerSummaries.data.response.players ?? []).map(p => [p.steamid, p])
   );
+  const toFriend = (id: string) => ({
+    id,
+    name: playersById.get(id)?.personaname ?? null,
+    avatar: playersById.get(id)?.avatar ?? null,
+  });
 
   const sharedGames = friendsGamesLists.reduce((acc, games, i) => {
     games.forEach(g => {
@@ -54,9 +70,7 @@ export const getSharedGames: QueryResolvers['getSharedGames'] = async (
       );
 
       if (existingGame) {
-        existingGame.friends.push({
-          id: steamIds[i],
-        });
+        existingGame.friends.push(toFriend(steamIds[i]));
       } else {
         acc.push({
           game: {
@@ -65,11 +79,7 @@ export const getSharedGames: QueryResolvers['getSharedGames'] = async (
             image: `http://media.steampowered.com/steamcommunity/public/images/apps/${g.appid}/${g.img_icon_url}.jpg`,
             url: `http://store.steampowered.com/app/${g.appid}`,
           },
-          friends: [
-            {
-              id: steamIds[i],
-            },
-          ],
+          friends: [toFriend(steamIds[i])],
         });
       }
     });
