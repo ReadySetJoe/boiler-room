@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import axios from 'axios'
@@ -13,7 +13,6 @@ const res = (status: number, data = '', url = 'https://store.steampowered.com/ap
   request: { res: { responseUrl: url } },
 })
 
-beforeEach(() => get.mockReset())
 
 describe('scrapeGame', () => {
   it('parses a 200 page and sends url + age cookies', async () => {
@@ -42,7 +41,7 @@ describe('scrapeGame', () => {
   })
 
   it('retries on network error', async () => {
-    get.mockImplementation(() => Promise.reject(new Error('boom')))
+    get.mockImplementation(async () => { throw new Error('boom') })
     expect(await scrapeGame('3590')).toEqual({ status: 'retry' })
   })
 
@@ -57,6 +56,7 @@ describe('scrapeGame', () => {
   })
 
   it('rejects non-numeric ids without a request', async () => {
+    get.mockClear()
     expect(await scrapeGame('../x')).toEqual({ status: 'ok', isGame: false, related: [] })
     expect(get).not.toHaveBeenCalled()
   })
