@@ -11,7 +11,8 @@
     "codegen": "graphql-codegen --config codegen.ts",
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "test": "vitest run"
   },
   "dependencies": {
     "@apollo/client": "^3.8.3",
@@ -60,7 +61,8 @@
     "prettier": "^3.0.3",
     "prettier-plugin-prisma": "^5.0.0",
     "prisma": "^5.3.1",
-    "typescript": "^5.2.2"
+    "typescript": "^5.2.2",
+    "vitest": "^4.1.12"
   },
   "browser": {
     "fs": false,

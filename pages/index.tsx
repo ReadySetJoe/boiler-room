@@ -19,6 +19,11 @@ export default function Home() {
       url: '/buddies',
       description: 'Find shared games with you and your friends',
     },
+    {
+      name: 'Recommendations',
+      url: '/recommendations',
+      description: 'Find games similar to the ones you own',
+    },
   ];
 
   const premiumFeatures = [

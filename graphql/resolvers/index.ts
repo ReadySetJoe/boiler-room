@@ -9,6 +9,11 @@ import {
 import { getMyFriends, getSharedGames } from './friend';
 import { getMyLibrary } from './library';
 import { searchSteam } from './search';
+import {
+  getRecommendations,
+  getSimilarStatus,
+  syncSimilarGames,
+} from './similar';
 import { searchMultiStore, getGamePrices } from './multistore';
 
 const resolvers: Resolvers = {
@@ -18,12 +23,17 @@ const resolvers: Resolvers = {
     getMyBundles,
     getMyFriends,
     getMyLibrary,
+    getRecommendations,
+    getSimilarStatus,
     getSharedGames,
     getUserBundles,
     searchMultiStore,
     searchSteam,
     updateUserBundles,
     updateUserGameBundle,
+  },
+  Mutation: {
+    syncSimilarGames,
   },
 };
 

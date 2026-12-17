@@ -1,0 +1,12 @@
+query GetRecommendations {
+  getRecommendations {
+    id
+    name
+    image
+    url
+    because {
+      id
+      name
+    }
+  }
+}

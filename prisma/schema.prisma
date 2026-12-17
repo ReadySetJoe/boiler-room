@@ -36,17 +36,18 @@ model Session {
 }
 
 model User {
-  id            String       @id @default(cuid())
-  name          String?
-  email         String?      @unique
-  emailVerified DateTime?
-  image         String?
-  steamId       String?      @unique // Added this field
-  twitchId      String?      @unique // Added this field
-  accounts      Account[]
-  sessions      Session[]
-  userGames     UserGame[]
-  userBundles   UserBundle[]
+  id              String       @id @default(cuid())
+  name            String?
+  email           String?      @unique
+  emailVerified   DateTime?
+  image           String?
+  steamId         String?      @unique // Added this field
+  twitchId        String?      @unique // Added this field
+  accounts        Account[]
+  sessions        Session[]
+  userGames       UserGame[]
+  userBundles     UserBundle[]
+  similarSyncedAt DateTime?
 }
 
 model VerificationToken {
@@ -112,4 +113,24 @@ model UserBundle {
   bundle Bundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
 
   @@unique([userId, bundleId])
+}
+
+model GameScrape {
+  steamId   String    @id
+  name      String
+  image     String
+  isGame    Boolean
+  scrapedAt DateTime?
+  claimedAt DateTime?
+  failures  Int       @default(0)
+}
+
+model GameRelation {
+  sourceSteamId  String
+  relatedSteamId String
+  relatedName    String
+  relatedImage   String
+
+  @@id([sourceSteamId, relatedSteamId])
+  @@index([relatedSteamId])
 }
