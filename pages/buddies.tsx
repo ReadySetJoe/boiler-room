@@ -1,11 +1,17 @@
 import { useLazyQuery, useQuery } from '@apollo/client';
 import {
   Avatar,
+  AvatarGroup,
   Box,
   Button,
+  Card,
+  CardContent,
+  CardMedia,
   CircularProgress,
   Container,
+  Grid,
   Stack,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { signIn, useSession } from 'next-auth/react';
@@ -36,6 +42,104 @@ const groupSharedGamesByNumberOfOwners = (
 
     return acc;
   }, {});
+};
+
+interface GameCardProps {
+  sharedGame: SharedGameItem;
+}
+
+const GameCard = ({ sharedGame }: GameCardProps) => {
+  return (
+    <Tooltip
+      title={
+        <Box sx={{ p: 0.5 }}>
+          <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+            Owned by:
+          </Typography>
+          <Stack spacing={0.5}>
+            {sharedGame.friends?.map(friend => (
+              <Stack
+                key={friend?.id}
+                direction="row"
+                alignItems="center"
+                spacing={1}
+              >
+                <Avatar
+                  src={friend?.avatar ?? ''}
+                  sx={{ width: 20, height: 20 }}
+                />
+                <Typography variant="body2">{friend?.name}</Typography>
+              </Stack>
+            ))}
+          </Stack>
+        </Box>
+      }
+      arrow
+      placement="top"
+    >
+      <Card
+        component="a"
+        href={sharedGame.game?.url ?? '#'}
+        target="_blank"
+        rel="noreferrer"
+        sx={{
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          textDecoration: 'none',
+          transition: 'transform 0.2s, box-shadow 0.2s',
+          '&:hover': {
+            transform: 'translateY(-4px)',
+            boxShadow: 4,
+          },
+        }}
+      >
+        <CardMedia
+          component="img"
+          sx={{
+            height: 80,
+            objectFit: 'contain',
+            bgcolor: 'background.default',
+            p: 1,
+          }}
+          image={sharedGame.game?.image ?? ''}
+          alt={sharedGame.game?.name ?? 'Game'}
+        />
+        <CardContent sx={{ flexGrow: 1, p: 1.5, '&:last-child': { pb: 1.5 } }}>
+          <Typography
+            variant="body2"
+            fontWeight={500}
+            sx={{
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              lineHeight: 1.3,
+              minHeight: '2.6em',
+            }}
+          >
+            {sharedGame.game?.name}
+          </Typography>
+          <AvatarGroup
+            max={4}
+            sx={{
+              mt: 1,
+              '& .MuiAvatar-root': { width: 24, height: 24, fontSize: 12 },
+            }}
+          >
+            {sharedGame.friends?.map(friend => (
+              <Avatar
+                key={friend?.id}
+                src={friend?.avatar ?? ''}
+                alt={friend?.name ?? ''}
+              />
+            ))}
+          </AvatarGroup>
+        </CardContent>
+      </Card>
+    </Tooltip>
+  );
 };
 
 const BuddiesPage = () => {
@@ -85,14 +189,16 @@ const BuddiesPage = () => {
     );
   }
 
+  const totalSelected = selectedIds.length + 1; // +1 for the current user
+
   return (
     <Container component="section">
       <Typography variant="h4" sx={{ mb: 3 }}>
         Where we droppin?
       </Typography>
       <Typography sx={{ mb: 3 }}>
-        This should help you find which games you and your friends have in
-        common.
+        Select friends to find games you all have in common. Hover over a game
+        to see who owns it.
       </Typography>
       {loading && <CircularProgress aria-label="Loading friends" />}
       <Box
@@ -150,50 +256,31 @@ const BuddiesPage = () => {
             .sort(([a], [b]) => Number(b) - Number(a))
             .filter(([numOwners]) => Number(numOwners) > 1)
             .map(([numOwners, groupedGames]) => (
-              <React.Fragment key={numOwners}>
-                {Number(numOwners) === selectedIds.length + 1 ? (
-                  <Typography variant="h6">All of you own:</Typography>
-                ) : (
-                  <Typography variant="h6">
-                    {numOwners} out of {selectedIds.length + 1}:
-                  </Typography>
-                )}
-                <Box
-                  sx={{
-                    alignItems: 'center',
-                  }}
-                >
+              <Box key={numOwners} sx={{ mb: 4 }}>
+                <Typography variant="h6" sx={{ mb: 2 }}>
+                  {Number(numOwners) === totalSelected
+                    ? `All ${totalSelected} of you own (${groupedGames.length} games):`
+                    : `${numOwners} out of ${totalSelected} own (${groupedGames.length} games):`}
+                </Typography>
+                <Grid container spacing={2}>
                   {groupedGames
                     .sort((a, b) =>
                       (a.game?.name ?? '').localeCompare(b.game?.name ?? '')
                     )
                     .map(sharedGame => (
-                      <a
+                      <Grid
+                        item
+                        xs={6}
+                        sm={4}
+                        md={3}
+                        lg={2}
                         key={sharedGame.game?.id}
-                        href={sharedGame.game?.url ?? '#'}
-                        target="_blank"
-                        rel="noreferrer"
                       >
-                        <Stack
-                          direction="row"
-                          sx={{
-                            alignItems: 'center',
-                            my: 1,
-                          }}
-                        >
-                          <Avatar
-                            src={sharedGame.game?.image ?? ''}
-                            sx={{ mr: 2 }}
-                            alt={sharedGame.game?.name ?? 'Game'}
-                          />
-                          <Typography variant="body1">
-                            {sharedGame.game?.name}
-                          </Typography>
-                        </Stack>
-                      </a>
+                        <GameCard sharedGame={sharedGame} />
+                      </Grid>
                     ))}
-                </Box>
-              </React.Fragment>
+                </Grid>
+              </Box>
             ))}
         </Box>
       )}
