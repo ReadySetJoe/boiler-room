@@ -22,6 +22,7 @@ import {
   GetSimilarStatusDocument,
   SyncSimilarGamesDocument,
 } from '../generated/graphql';
+import { hasProgressed, type Progress } from '../lib/similar/progress';
 
 type Recommendation = GetRecommendationsQuery['getRecommendations'][number];
 
@@ -39,7 +40,10 @@ interface SyncState {
   error: string | null;
 }
 
-const useSimilarSync = (onBatch: () => unknown) => {
+const useSimilarSync = (
+  onBatch: () => unknown,
+  onDone: () => unknown
+) => {
   const [syncMutation] = useMutation(SyncSimilarGamesDocument);
   const [state, setState] = useState<SyncState>({
     running: false,
@@ -52,6 +56,8 @@ const useSimilarSync = (onBatch: () => unknown) => {
   const cancelledRef = useRef(false);
   const onBatchRef = useRef(onBatch);
   onBatchRef.current = onBatch;
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
 
   useEffect(() => {
     cancelledRef.current = false;
@@ -71,7 +77,7 @@ const useSimilarSync = (onBatch: () => unknown) => {
         privateLibrary: false,
       }));
       let stalled = 0;
-      let lastScanned = -1;
+      let last: Progress | null = null;
       let first = true;
       try {
         while (!cancelledRef.current) {
@@ -90,6 +96,8 @@ const useSimilarSync = (onBatch: () => unknown) => {
           }));
           await onBatchRef.current();
           if (cancelledRef.current) return;
+          if (p.done) await onDoneRef.current();
+          if (cancelledRef.current) return;
           if (p.privateLibrary || p.done) {
             setState(s => ({ ...s, running: false }));
             return;
@@ -102,8 +110,9 @@ const useSimilarSync = (onBatch: () => unknown) => {
             }));
             return;
           }
-          stalled = p.scanned === lastScanned ? stalled + 1 : 0;
-          lastScanned = p.scanned;
+          const next = { scanned: p.scanned, total: p.total };
+          stalled = hasProgressed(last, next) ? 0 : stalled + 1;
+          last = next;
           if (stalled >= MAX_STALLED) {
             setState(s => ({
               ...s,
@@ -209,14 +218,18 @@ const RecommendationsPage = () => {
   const session = useSession();
   const authenticated = session.status === 'authenticated';
 
-  const { data: statusData, loading: statusLoading } = useQuery(
+  const {
+    data: statusData,
+    loading: statusLoading,
+    refetch: refetchStatus,
+  } = useQuery(
     GetSimilarStatusDocument,
     { skip: !authenticated, fetchPolicy: 'network-only' }
   );
   const { data, refetch } = useQuery(GetRecommendationsDocument, {
     skip: !authenticated,
   });
-  const sync = useSimilarSync(refetch);
+  const sync = useSimilarSync(refetch, refetchStatus);
   const { start } = sync;
   const synced = statusData?.getSimilarStatus.synced;
   const autoStarted = useRef(false);
