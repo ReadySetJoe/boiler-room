@@ -65,4 +65,35 @@ type Query {
   searchSteam(q: String!, bundlesOnly: Boolean): [SteamGame]
   updateUserBundles(steamId: String!): [SteamBundle]
   updateUserGameBundle(steamId: String!, gameName: String!): SteamBundle
+  getRecommendations: [Recommendation!]!
+  getSimilarStatus: SimilarStatus!
+}
+
+type SimilarSyncProgress {
+  scanned: Int!
+  total: Int!
+  done: Boolean!
+  privateLibrary: Boolean!
+  retryable: Boolean!
+}
+
+type SteamGameRef {
+  id: ID!
+  name: String!
+}
+
+type Recommendation {
+  id: ID!
+  name: String!
+  image: String
+  url: String!
+  because: [SteamGameRef!]!
+}
+
+type SimilarStatus {
+  synced: Boolean!
+}
+
+type Mutation {
+  syncSimilarGames(restart: Boolean): SimilarSyncProgress!
 }

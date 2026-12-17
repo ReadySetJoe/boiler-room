@@ -1,0 +1,9 @@
+mutation SyncSimilarGames($restart: Boolean) {
+  syncSimilarGames(restart: $restart) {
+    scanned
+    total
+    done
+    privateLibrary
+    retryable
+  }
+}

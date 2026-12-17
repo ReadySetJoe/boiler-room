@@ -17,9 +17,12 @@ const documents = {
     "query GetMyBundles($steamId: String!, $sort: SortOptions) {\n  getMyBundles(steamId: $steamId, sort: $sort) {\n    id\n    name\n    image\n    url\n    price\n    games {\n      id\n      name\n      image\n      url\n    }\n  }\n}": types.GetMyBundlesDocument,
     "query GetMyFriends($steamId: String!) {\n  getMyFriends(steamId: $steamId) {\n    id\n    name\n    avatar\n  }\n}": types.GetMyFriendsDocument,
     "query GetMyLibrary($steamId: String!, $sort: SortOptions) {\n  getMyLibrary(steamId: $steamId, sort: $sort) {\n    id\n    name\n    image\n    url\n    playtimeForever\n  }\n}": types.GetMyLibraryDocument,
+    "query GetRecommendations {\n  getRecommendations {\n    id\n    name\n    image\n    url\n    because {\n      id\n      name\n    }\n  }\n}": types.GetRecommendationsDocument,
     "query GetSharedGames($steamIds: [String!]!) {\n  getSharedGames(steamIds: $steamIds) {\n    game {\n      id\n      name\n      image\n      url\n    }\n    friends {\n      id\n      name\n      avatar\n    }\n  }\n}": types.GetSharedGamesDocument,
+    "query GetSimilarStatus {\n  getSimilarStatus {\n    synced\n  }\n}": types.GetSimilarStatusDocument,
     "query GetUserBundles($steamId: String!, $sort: BundleSortOptions) {\n  getUserBundles(steamId: $steamId, sort: $sort) {\n    id\n    name\n    image\n    url\n    price\n    discount\n  }\n}": types.GetUserBundlesDocument,
     "query SearchSteam($q: String!, $bundlesOnly: Boolean) {\n  searchSteam(q: $q, bundlesOnly: $bundlesOnly) {\n    id\n    name\n    image\n    url\n    price\n  }\n}": types.SearchSteamDocument,
+    "mutation SyncSimilarGames($restart: Boolean) {\n  syncSimilarGames(restart: $restart) {\n    scanned\n    total\n    done\n    privateLibrary\n    retryable\n  }\n}": types.SyncSimilarGamesDocument,
     "query UpdateUserBundles($steamId: String!) {\n  updateUserBundles(steamId: $steamId) {\n    id\n    name\n    image\n    url\n    price\n  }\n}": types.UpdateUserBundlesDocument,
     "query UpdateUserGameBundle($steamId: String!, $gameName: String!) {\n  updateUserGameBundle(steamId: $steamId, gameName: $gameName) {\n    id\n  }\n}": types.UpdateUserGameBundleDocument,
 };
@@ -57,7 +60,15 @@ export function graphql(source: "query GetMyLibrary($steamId: String!, $sort: So
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "query GetRecommendations {\n  getRecommendations {\n    id\n    name\n    image\n    url\n    because {\n      id\n      name\n    }\n  }\n}"): (typeof documents)["query GetRecommendations {\n  getRecommendations {\n    id\n    name\n    image\n    url\n    because {\n      id\n      name\n    }\n  }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "query GetSharedGames($steamIds: [String!]!) {\n  getSharedGames(steamIds: $steamIds) {\n    game {\n      id\n      name\n      image\n      url\n    }\n    friends {\n      id\n      name\n      avatar\n    }\n  }\n}"): (typeof documents)["query GetSharedGames($steamIds: [String!]!) {\n  getSharedGames(steamIds: $steamIds) {\n    game {\n      id\n      name\n      image\n      url\n    }\n    friends {\n      id\n      name\n      avatar\n    }\n  }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query GetSimilarStatus {\n  getSimilarStatus {\n    synced\n  }\n}"): (typeof documents)["query GetSimilarStatus {\n  getSimilarStatus {\n    synced\n  }\n}"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -66,6 +77,10 @@ export function graphql(source: "query GetUserBundles($steamId: String!, $sort: 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "query SearchSteam($q: String!, $bundlesOnly: Boolean) {\n  searchSteam(q: $q, bundlesOnly: $bundlesOnly) {\n    id\n    name\n    image\n    url\n    price\n  }\n}"): (typeof documents)["query SearchSteam($q: String!, $bundlesOnly: Boolean) {\n  searchSteam(q: $q, bundlesOnly: $bundlesOnly) {\n    id\n    name\n    image\n    url\n    price\n  }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation SyncSimilarGames($restart: Boolean) {\n  syncSimilarGames(restart: $restart) {\n    scanned\n    total\n    done\n    privateLibrary\n    retryable\n  }\n}"): (typeof documents)["mutation SyncSimilarGames($restart: Boolean) {\n  syncSimilarGames(restart: $restart) {\n    scanned\n    total\n    done\n    privateLibrary\n    retryable\n  }\n}"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

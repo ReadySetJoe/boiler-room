@@ -27,13 +27,25 @@ export type BundleSortOptions = {
   order: SortOrder;
 };
 
+export type Mutation = {
+  __typename?: 'Mutation';
+  syncSimilarGames: SimilarSyncProgress;
+};
+
+
+export type MutationSyncSimilarGamesArgs = {
+  restart?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 export type Query = {
   __typename?: 'Query';
   getBundlesByGameName?: Maybe<Array<Maybe<SteamBundle>>>;
   getMyBundles?: Maybe<Array<Maybe<SteamBundle>>>;
   getMyFriends?: Maybe<Array<Maybe<SteamFriend>>>;
   getMyLibrary?: Maybe<Array<Maybe<SteamGame>>>;
+  getRecommendations: Array<Recommendation>;
   getSharedGames?: Maybe<Array<Maybe<SharedGame>>>;
+  getSimilarStatus: SimilarStatus;
   getUserBundles?: Maybe<Array<Maybe<SteamBundle>>>;
   searchSteam?: Maybe<Array<Maybe<SteamGame>>>;
   updateUserBundles?: Maybe<Array<Maybe<SteamBundle>>>;
@@ -90,10 +102,33 @@ export type QueryUpdateUserGameBundleArgs = {
   steamId: Scalars['String']['input'];
 };
 
+export type Recommendation = {
+  __typename?: 'Recommendation';
+  because: Array<SteamGameRef>;
+  id: Scalars['ID']['output'];
+  image?: Maybe<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  url: Scalars['String']['output'];
+};
+
 export type SharedGame = {
   __typename?: 'SharedGame';
   friends?: Maybe<Array<Maybe<SteamFriend>>>;
   game?: Maybe<SteamGame>;
+};
+
+export type SimilarStatus = {
+  __typename?: 'SimilarStatus';
+  synced: Scalars['Boolean']['output'];
+};
+
+export type SimilarSyncProgress = {
+  __typename?: 'SimilarSyncProgress';
+  done: Scalars['Boolean']['output'];
+  privateLibrary: Scalars['Boolean']['output'];
+  retryable: Scalars['Boolean']['output'];
+  scanned: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
 };
 
 export enum SortField {
@@ -138,6 +173,12 @@ export type SteamGame = {
   playtimeForever?: Maybe<Scalars['Int']['output']>;
   price?: Maybe<Scalars['String']['output']>;
   url?: Maybe<Scalars['String']['output']>;
+};
+
+export type SteamGameRef = {
+  __typename?: 'SteamGameRef';
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
 };
 
 export type WithIndex<TObject> = TObject & Record<string, any>;
@@ -217,14 +258,19 @@ export type ResolversTypes = ResolversObject<{
   BundleSortOptions: BundleSortOptions;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
+  Mutation: ResolverTypeWrapper<{}>;
   Query: ResolverTypeWrapper<{}>;
+  Recommendation: ResolverTypeWrapper<Recommendation>;
   SharedGame: ResolverTypeWrapper<SharedGame>;
+  SimilarStatus: ResolverTypeWrapper<SimilarStatus>;
+  SimilarSyncProgress: ResolverTypeWrapper<SimilarSyncProgress>;
   SortField: SortField;
   SortOptions: SortOptions;
   SortOrder: SortOrder;
   SteamBundle: ResolverTypeWrapper<SteamBundle>;
   SteamFriend: ResolverTypeWrapper<SteamFriend>;
   SteamGame: ResolverTypeWrapper<SteamGame>;
+  SteamGameRef: ResolverTypeWrapper<SteamGameRef>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
 }>;
 
@@ -234,13 +280,22 @@ export type ResolversParentTypes = ResolversObject<{
   BundleSortOptions: BundleSortOptions;
   ID: Scalars['ID']['output'];
   Int: Scalars['Int']['output'];
+  Mutation: {};
   Query: {};
+  Recommendation: Recommendation;
   SharedGame: SharedGame;
+  SimilarStatus: SimilarStatus;
+  SimilarSyncProgress: SimilarSyncProgress;
   SortOptions: SortOptions;
   SteamBundle: SteamBundle;
   SteamFriend: SteamFriend;
   SteamGame: SteamGame;
+  SteamGameRef: SteamGameRef;
   String: Scalars['String']['output'];
+}>;
+
+export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
+  syncSimilarGames?: Resolver<ResolversTypes['SimilarSyncProgress'], ParentType, ContextType, Partial<MutationSyncSimilarGamesArgs>>;
 }>;
 
 export type QueryResolvers<ContextType = any, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
@@ -248,16 +303,41 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
   getMyBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryGetMyBundlesArgs, 'steamId'>>;
   getMyFriends?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamFriend']>>>, ParentType, ContextType, RequireFields<QueryGetMyFriendsArgs, 'steamId'>>;
   getMyLibrary?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamGame']>>>, ParentType, ContextType, RequireFields<QueryGetMyLibraryArgs, 'steamId'>>;
+  getRecommendations?: Resolver<Array<ResolversTypes['Recommendation']>, ParentType, ContextType>;
   getSharedGames?: Resolver<Maybe<Array<Maybe<ResolversTypes['SharedGame']>>>, ParentType, ContextType, RequireFields<QueryGetSharedGamesArgs, 'steamIds'>>;
+  getSimilarStatus?: Resolver<ResolversTypes['SimilarStatus'], ParentType, ContextType>;
   getUserBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryGetUserBundlesArgs, 'steamId'>>;
   searchSteam?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamGame']>>>, ParentType, ContextType, RequireFields<QuerySearchSteamArgs, 'q'>>;
   updateUserBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryUpdateUserBundlesArgs, 'steamId'>>;
   updateUserGameBundle?: Resolver<Maybe<ResolversTypes['SteamBundle']>, ParentType, ContextType, RequireFields<QueryUpdateUserGameBundleArgs, 'gameName' | 'steamId'>>;
 }>;
 
+export type RecommendationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Recommendation'] = ResolversParentTypes['Recommendation']> = ResolversObject<{
+  because?: Resolver<Array<ResolversTypes['SteamGameRef']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  url?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
 export type SharedGameResolvers<ContextType = any, ParentType extends ResolversParentTypes['SharedGame'] = ResolversParentTypes['SharedGame']> = ResolversObject<{
   friends?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamFriend']>>>, ParentType, ContextType>;
   game?: Resolver<Maybe<ResolversTypes['SteamGame']>, ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
+export type SimilarStatusResolvers<ContextType = any, ParentType extends ResolversParentTypes['SimilarStatus'] = ResolversParentTypes['SimilarStatus']> = ResolversObject<{
+  synced?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
+export type SimilarSyncProgressResolvers<ContextType = any, ParentType extends ResolversParentTypes['SimilarSyncProgress'] = ResolversParentTypes['SimilarSyncProgress']> = ResolversObject<{
+  done?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  privateLibrary?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  retryable?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  scanned?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
@@ -289,11 +369,22 @@ export type SteamGameResolvers<ContextType = any, ParentType extends ResolversPa
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
+export type SteamGameRefResolvers<ContextType = any, ParentType extends ResolversParentTypes['SteamGameRef'] = ResolversParentTypes['SteamGameRef']> = ResolversObject<{
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
 export type Resolvers<ContextType = any> = ResolversObject<{
+  Mutation?: MutationResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
+  Recommendation?: RecommendationResolvers<ContextType>;
   SharedGame?: SharedGameResolvers<ContextType>;
+  SimilarStatus?: SimilarStatusResolvers<ContextType>;
+  SimilarSyncProgress?: SimilarSyncProgressResolvers<ContextType>;
   SteamBundle?: SteamBundleResolvers<ContextType>;
   SteamFriend?: SteamFriendResolvers<ContextType>;
   SteamGame?: SteamGameResolvers<ContextType>;
+  SteamGameRef?: SteamGameRefResolvers<ContextType>;
 }>;
 
