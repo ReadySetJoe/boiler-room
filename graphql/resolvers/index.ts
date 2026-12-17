@@ -14,10 +14,12 @@ import {
   getSimilarStatus,
   syncSimilarGames,
 } from './similar';
+import { searchMultiStore, getGamePrices } from './multistore';
 
 const resolvers: Resolvers = {
   Query: {
     getBundlesByGameName,
+    getGamePrices,
     getMyBundles,
     getMyFriends,
     getMyLibrary,
@@ -25,6 +27,7 @@ const resolvers: Resolvers = {
     getSimilarStatus,
     getSharedGames,
     getUserBundles,
+    searchMultiStore,
     searchSteam,
     updateUserBundles,
     updateUserGameBundle,

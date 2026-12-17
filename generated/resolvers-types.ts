@@ -27,6 +27,17 @@ export type BundleSortOptions = {
   order: SortOrder;
 };
 
+export type MultiStoreResult = {
+  __typename?: 'MultiStoreResult';
+  cheapestEverDate?: Maybe<Scalars['String']['output']>;
+  cheapestEverPrice?: Maybe<Scalars['String']['output']>;
+  cheapestPrice?: Maybe<Scalars['String']['output']>;
+  gameId: Scalars['String']['output'];
+  stores: Array<StorePrice>;
+  thumb?: Maybe<Scalars['String']['output']>;
+  title: Scalars['String']['output'];
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   syncSimilarGames: SimilarSyncProgress;
@@ -40,6 +51,7 @@ export type MutationSyncSimilarGamesArgs = {
 export type Query = {
   __typename?: 'Query';
   getBundlesByGameName?: Maybe<Array<Maybe<SteamBundle>>>;
+  getGamePrices?: Maybe<MultiStoreResult>;
   getMyBundles?: Maybe<Array<Maybe<SteamBundle>>>;
   getMyFriends?: Maybe<Array<Maybe<SteamFriend>>>;
   getMyLibrary?: Maybe<Array<Maybe<SteamGame>>>;
@@ -47,6 +59,7 @@ export type Query = {
   getSharedGames?: Maybe<Array<Maybe<SharedGame>>>;
   getSimilarStatus: SimilarStatus;
   getUserBundles?: Maybe<Array<Maybe<SteamBundle>>>;
+  searchMultiStore?: Maybe<Array<Maybe<MultiStoreResult>>>;
   searchSteam?: Maybe<Array<Maybe<SteamGame>>>;
   updateUserBundles?: Maybe<Array<Maybe<SteamBundle>>>;
   updateUserGameBundle?: Maybe<SteamBundle>;
@@ -55,6 +68,11 @@ export type Query = {
 
 export type QueryGetBundlesByGameNameArgs = {
   name: Scalars['String']['input'];
+};
+
+
+export type QueryGetGamePricesArgs = {
+  gameId: Scalars['String']['input'];
 };
 
 
@@ -83,6 +101,11 @@ export type QueryGetSharedGamesArgs = {
 export type QueryGetUserBundlesArgs = {
   sort?: InputMaybe<BundleSortOptions>;
   steamId: Scalars['String']['input'];
+};
+
+
+export type QuerySearchMultiStoreArgs = {
+  q: Scalars['String']['input'];
 };
 
 
@@ -181,6 +204,17 @@ export type SteamGameRef = {
   name: Scalars['String']['output'];
 };
 
+export type StorePrice = {
+  __typename?: 'StorePrice';
+  dealUrl: Scalars['String']['output'];
+  price: Scalars['String']['output'];
+  retailPrice: Scalars['String']['output'];
+  savings?: Maybe<Scalars['String']['output']>;
+  storeIcon?: Maybe<Scalars['String']['output']>;
+  storeId: Scalars['String']['output'];
+  storeName: Scalars['String']['output'];
+};
+
 export type WithIndex<TObject> = TObject & Record<string, any>;
 export type ResolversObject<TObject> = WithIndex<TObject>;
 
@@ -258,6 +292,7 @@ export type ResolversTypes = ResolversObject<{
   BundleSortOptions: BundleSortOptions;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
+  MultiStoreResult: ResolverTypeWrapper<MultiStoreResult>;
   Mutation: ResolverTypeWrapper<{}>;
   Query: ResolverTypeWrapper<{}>;
   Recommendation: ResolverTypeWrapper<Recommendation>;
@@ -271,6 +306,7 @@ export type ResolversTypes = ResolversObject<{
   SteamFriend: ResolverTypeWrapper<SteamFriend>;
   SteamGame: ResolverTypeWrapper<SteamGame>;
   SteamGameRef: ResolverTypeWrapper<SteamGameRef>;
+  StorePrice: ResolverTypeWrapper<StorePrice>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
 }>;
 
@@ -280,6 +316,7 @@ export type ResolversParentTypes = ResolversObject<{
   BundleSortOptions: BundleSortOptions;
   ID: Scalars['ID']['output'];
   Int: Scalars['Int']['output'];
+  MultiStoreResult: MultiStoreResult;
   Mutation: {};
   Query: {};
   Recommendation: Recommendation;
@@ -291,7 +328,19 @@ export type ResolversParentTypes = ResolversObject<{
   SteamFriend: SteamFriend;
   SteamGame: SteamGame;
   SteamGameRef: SteamGameRef;
+  StorePrice: StorePrice;
   String: Scalars['String']['output'];
+}>;
+
+export type MultiStoreResultResolvers<ContextType = any, ParentType extends ResolversParentTypes['MultiStoreResult'] = ResolversParentTypes['MultiStoreResult']> = ResolversObject<{
+  cheapestEverDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  cheapestEverPrice?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  cheapestPrice?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  gameId?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  stores?: Resolver<Array<ResolversTypes['StorePrice']>, ParentType, ContextType>;
+  thumb?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
 export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
@@ -300,6 +349,7 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
 
 export type QueryResolvers<ContextType = any, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
   getBundlesByGameName?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryGetBundlesByGameNameArgs, 'name'>>;
+  getGamePrices?: Resolver<Maybe<ResolversTypes['MultiStoreResult']>, ParentType, ContextType, RequireFields<QueryGetGamePricesArgs, 'gameId'>>;
   getMyBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryGetMyBundlesArgs, 'steamId'>>;
   getMyFriends?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamFriend']>>>, ParentType, ContextType, RequireFields<QueryGetMyFriendsArgs, 'steamId'>>;
   getMyLibrary?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamGame']>>>, ParentType, ContextType, RequireFields<QueryGetMyLibraryArgs, 'steamId'>>;
@@ -307,6 +357,7 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
   getSharedGames?: Resolver<Maybe<Array<Maybe<ResolversTypes['SharedGame']>>>, ParentType, ContextType, RequireFields<QueryGetSharedGamesArgs, 'steamIds'>>;
   getSimilarStatus?: Resolver<ResolversTypes['SimilarStatus'], ParentType, ContextType>;
   getUserBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryGetUserBundlesArgs, 'steamId'>>;
+  searchMultiStore?: Resolver<Maybe<Array<Maybe<ResolversTypes['MultiStoreResult']>>>, ParentType, ContextType, RequireFields<QuerySearchMultiStoreArgs, 'q'>>;
   searchSteam?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamGame']>>>, ParentType, ContextType, RequireFields<QuerySearchSteamArgs, 'q'>>;
   updateUserBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryUpdateUserBundlesArgs, 'steamId'>>;
   updateUserGameBundle?: Resolver<Maybe<ResolversTypes['SteamBundle']>, ParentType, ContextType, RequireFields<QueryUpdateUserGameBundleArgs, 'gameName' | 'steamId'>>;
@@ -375,7 +426,19 @@ export type SteamGameRefResolvers<ContextType = any, ParentType extends Resolver
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
+export type StorePriceResolvers<ContextType = any, ParentType extends ResolversParentTypes['StorePrice'] = ResolversParentTypes['StorePrice']> = ResolversObject<{
+  dealUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  price?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  retailPrice?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  savings?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  storeIcon?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  storeId?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  storeName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
 export type Resolvers<ContextType = any> = ResolversObject<{
+  MultiStoreResult?: MultiStoreResultResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
   Recommendation?: RecommendationResolvers<ContextType>;
@@ -386,5 +449,6 @@ export type Resolvers<ContextType = any> = ResolversObject<{
   SteamFriend?: SteamFriendResolvers<ContextType>;
   SteamGame?: SteamGameResolvers<ContextType>;
   SteamGameRef?: SteamGameRefResolvers<ContextType>;
+  StorePrice?: StorePriceResolvers<ContextType>;
 }>;
 
