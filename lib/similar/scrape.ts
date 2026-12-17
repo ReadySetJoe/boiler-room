@@ -1,10 +1,11 @@
 import axios from 'axios'
+import { SCRAPE_TIMEOUT_MS } from './constants'
 import { parseStorePage, type RelatedGame } from './parse'
 
 export type Related = RelatedGame
 export type ScrapeResult =
   | { status: 'ok'; isGame: boolean; related: Related[] }
-  | { status: 'retry' }
+  | { status: 'retry'; reason: 'throttled' | 'error' }
 
 const delisted = (): ScrapeResult => ({ status: 'ok', isGame: false, related: [] })
 const COOKIE =
@@ -19,19 +20,22 @@ export async function scrapeGame(steamId: string): Promise<ScrapeResult> {
       `https://store.steampowered.com/app/${steamId}/?l=english&cc=us`,
       {
         headers: { Cookie: COOKIE, 'User-Agent': UA },
-        timeout: 5000,
+        timeout: SCRAPE_TIMEOUT_MS,
         validateStatus: () => true,
         responseType: 'text',
       },
     )
     const s = res.status
-    if (s === 429 || s === 403 || s >= 500) return { status: 'retry' }
+    if (s === 429 || s === 403) return { status: 'retry', reason: 'throttled' }
+    if (s >= 500) return { status: 'retry', reason: 'error' }
     if (s < 200 || s >= 300) return delisted()
     const finalUrl: string = res.request?.res?.responseUrl ?? ''
+    if (finalUrl.includes('/agecheck')) return { status: 'retry', reason: 'error' }
     if (finalUrl && !/\/app\/\d+/.test(finalUrl)) return delisted()
     const parsed = parseStorePage(String(res.data))
+    if (!parsed.hasBreadcrumbs) return { status: 'retry', reason: 'error' }
     return { status: 'ok', isGame: parsed.isGame, related: parsed.related }
   } catch {
-    return { status: 'retry' }
+    return { status: 'retry', reason: 'error' }
   }
 }

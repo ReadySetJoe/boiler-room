@@ -8,10 +8,11 @@ export interface RelatedGame {
 
 export interface ParsedStorePage {
   isGame: boolean
+  hasBreadcrumbs: boolean
   related: RelatedGame[]
 }
 
-const EMPTY = (): ParsedStorePage => ({ isGame: false, related: [] })
+const EMPTY = (): ParsedStorePage => ({ isGame: false, hasBreadcrumbs: false, related: [] })
 
 // Walk a balanced JSON object starting at `start` (which must be '{').
 function extractJsonObject(text: string, start: number): string | null {
@@ -69,7 +70,7 @@ export function parseStorePage(html: string): ParsedStorePage {
     const isGamesCrumb =
       (/[?&]term=/.test(first) && !/category1=/.test(first)) || firstText === 'all games'
     const isGame = isGamesCrumb && !isDlc
-    if (!isGame) return { isGame: false, related: [] }
+    if (!isGame) return { isGame: false, hasBreadcrumbs: true, related: [] }
 
     let ids: unknown[] = []
     for (const el of Array.from(doc.querySelectorAll<Element>('[data-featuretarget="storeitems-carousel"]'))) {
@@ -83,7 +84,7 @@ export function parseStorePage(html: string): ParsedStorePage {
         /* ignore malformed carousel */
       }
     }
-    if (ids.length === 0) return { isGame: true, related: [] }
+    if (ids.length === 0) return { isGame: true, hasBreadcrumbs: true, related: [] }
 
     const apps = readAppData(doc)
     const seen = new Set<string>()
@@ -102,7 +103,7 @@ export function parseStorePage(html: string): ParsedStorePage {
           `https://cdn.akamai.steamstatic.com/steam/apps/${steamId}/header.jpg`,
       })
     }
-    return { isGame: true, related }
+    return { isGame: true, hasBreadcrumbs: true, related }
   } catch {
     return EMPTY()
   }

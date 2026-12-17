@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { LIBRARY_TIMEOUT_MS } from './constants';
 
 export type OwnedGame = {
   id: string;
@@ -8,8 +9,15 @@ export type OwnedGame = {
 };
 
 export async function fetchOwnedGames(steamId: string): Promise<OwnedGame[]> {
+  const query = new URLSearchParams({
+    key: process.env.STEAM_API_KEY ?? '',
+    steamid: steamId,
+    include_appinfo: 'true',
+    format: 'json',
+  }).toString();
   const res = await axios.get(
-    `http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${steamId}&include_appinfo=true&format=json`
+    `https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?${query}`,
+    { timeout: LIBRARY_TIMEOUT_MS }
   );
 
   const games = res.data?.response?.games;

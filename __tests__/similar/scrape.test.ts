@@ -3,6 +3,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import axios from 'axios'
 import { scrapeGame } from '../../lib/similar/scrape'
+import { SCRAPE_TIMEOUT_MS } from '../../lib/similar/constants'
 
 vi.mock('axios')
 const get = vi.mocked(axios.get)
@@ -32,17 +33,13 @@ describe('scrapeGame', () => {
     expect(cookie).toContain('lastagecheckage=1-0-1988')
     expect(cookie).toContain('mature_content=1')
     expect(cookie).toContain('wants_mature_content=1')
-    expect(cfg.timeout).toBe(5000)
+    expect(cfg.timeout).toBe(SCRAPE_TIMEOUT_MS)
   })
 
-  it.each([429, 403, 503])('retries on %i', async (s) => {
-    get.mockResolvedValue(res(s) as never)
-    expect(await scrapeGame('3590')).toEqual({ status: 'retry' })
-  })
 
   it('retries on network error', async () => {
     get.mockImplementation(async () => { throw new Error('boom') })
-    expect(await scrapeGame('3590')).toEqual({ status: 'retry' })
+    expect(await scrapeGame('3590')).toEqual({ status: 'retry', reason: 'error' })
   })
 
   it('treats 404 as delisted', async () => {
@@ -59,5 +56,25 @@ describe('scrapeGame', () => {
     get.mockClear()
     expect(await scrapeGame('../x')).toEqual({ status: 'ok', isGame: false, related: [] })
     expect(get).not.toHaveBeenCalled()
+  })
+
+  it.each([429, 403])('throttled on %i', async (s) => {
+    get.mockResolvedValue(res(s) as never)
+    expect(await scrapeGame('3590')).toEqual({ status: 'retry', reason: 'throttled' })
+  })
+
+  it('5xx is an error retry', async () => {
+    get.mockResolvedValue(res(503) as never)
+    expect(await scrapeGame('3590')).toEqual({ status: 'retry', reason: 'error' })
+  })
+
+  it('agecheck final URL is an error retry, not delisted', async () => {
+    get.mockResolvedValue(res(200, '<html></html>', 'https://store.steampowered.com/agecheck/app/3590/') as never)
+    expect(await scrapeGame('3590')).toEqual({ status: 'retry', reason: 'error' })
+  })
+
+  it('200 page without breadcrumbs is an error retry', async () => {
+    get.mockResolvedValue(res(200, '<html><body>hi</body></html>') as never)
+    expect(await scrapeGame('3590')).toEqual({ status: 'retry', reason: 'error' })
   })
 })

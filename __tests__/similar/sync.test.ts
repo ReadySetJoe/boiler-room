@@ -8,9 +8,9 @@ import prisma from '../../lib/prisma'
 import { fetchOwnedGames } from '../../lib/similar/library'
 import { scrapeGame } from '../../lib/similar/scrape'
 import { syncBatch } from '../../lib/similar/sync'
-import { BATCH_SIZE, STALE_AFTER_DAYS, CLAIM_TTL_MS } from '../../lib/similar/constants'
+import { BATCH_SIZE, STALE_AFTER_DAYS, CLAIM_TTL_MS, MAX_SCRAPE_FAILURES, BATCH_TIME_BUDGET_MS } from '../../lib/similar/constants'
 
-type Row = { steamId: string; name: string; image: string; isGame: boolean; scrapedAt: Date | null; claimedAt: Date | null }
+type Row = { steamId: string; name: string; image: string; isGame: boolean; scrapedAt: Date | null; claimedAt: Date | null; failures: number }
 let scrapes: Map<string, Row>
 let relations: any[]
 let userUpdates: any[]
@@ -21,7 +21,7 @@ const ok = (related: any[] = [{ steamId: '99', name: 'R', image: 'ri' }], isGame
 const daysAgo = (d: number) => new Date(Date.now() - d * 86400000)
 
 function seed(id: string, p: Partial<Row>) {
-  scrapes.set(id, { steamId: id, name: 'n', image: 'i', isGame: true, scrapedAt: null, claimedAt: null, ...p })
+  scrapes.set(id, { steamId: id, name: 'n', image: 'i', isGame: true, scrapedAt: null, claimedAt: null, failures: 0, ...p })
 }
 
 beforeEach(() => {
@@ -31,14 +31,14 @@ beforeEach(() => {
   p.user = { update: vi.fn(async (a: any) => { userUpdates.push(a.data); return {} }) }
   p.gameScrape = {
     createMany: vi.fn(async ({ data }: any) => {
-      for (const d of data) if (!scrapes.has(d.steamId)) scrapes.set(d.steamId, { scrapedAt: null, claimedAt: null, ...d })
+      for (const d of data) if (!scrapes.has(d.steamId)) scrapes.set(d.steamId, { scrapedAt: null, claimedAt: null, failures: 0, ...d })
       return {}
     }),
     findMany: vi.fn(async ({ where }: any) => [...scrapes.values()].filter(r => where.steamId.in.includes(r.steamId)).map(r => ({ ...r }))),
     updateMany: vi.fn(async ({ where, data }: any) => {
       const r = scrapes.get(where.steamId)!
-      if (where.OR) {
-        const lt = where.OR[1].claimedAt.lt as Date
+      if (where.AND) {
+        const lt = where.AND[0].OR[1].claimedAt.lt as Date
         if (!(r.claimedAt === null || r.claimedAt < lt)) return { count: 0 }
         claimLog.push('claim:' + r.steamId)
       } else claimLog.push('release:' + r.steamId)
@@ -98,17 +98,17 @@ describe('syncBatch', () => {
     expect(r).toMatchObject({ total: 1, scanned: 1, done: true })
   })
 
-  it('retry stops the batch, does not stamp, keeps earlier relations', async () => {
+  it('throttled stops the batch, does not stamp, keeps earlier relations', async () => {
     vi.mocked(fetchOwnedGames).mockResolvedValue(lib(5))
-    vi.mocked(scrapeGame).mockResolvedValueOnce(ok()).mockResolvedValueOnce({ status: 'retry' })
+    vi.mocked(scrapeGame).mockResolvedValueOnce(ok()).mockResolvedValueOnce({ status: 'retry', reason: 'throttled' })
     const r = await run()
     expect(scrapeGame).toHaveBeenCalledTimes(2)
     expect(r).toMatchObject({ retryable: true, done: false, scanned: 1 })
     expect(scrapes.get('2')!.scrapedAt).toBeNull()
     expect(scrapes.get('2')!.claimedAt).toBeNull()
     expect(claimLog).toEqual(['claim:1', 'release:1', 'claim:2', 'release:2'])
-    const claimCall = (prisma as any).gameScrape.updateMany.mock.calls.find((c: any) => c[0].where.steamId === '2' && c[0].where.OR)
-    expect(claimCall[0].where.OR).toHaveLength(2)
+    const claimCall = (prisma as any).gameScrape.updateMany.mock.calls.find((c: any) => c[0].where.steamId === '2' && c[0].where.AND)
+    expect(claimCall[0].where.AND).toHaveLength(2)
     expect(scrapes.get('1')!.scrapedAt).toBeInstanceOf(Date)
     expect(relations).toEqual([expect.objectContaining({ sourceSteamId: '1' })])
     expect(userUpdates).toEqual([])
@@ -175,7 +175,7 @@ describe('syncBatch', () => {
     vi.mocked(scrapeGame).mockResolvedValue(ok([]))
     const um = (prisma as any).gameScrape.updateMany
     const orig = um.getMockImplementation()!
-    um.mockImplementation(async (a: any) => (a.where.OR && a.where.steamId === '1' ? { count: 0 } : orig(a)))
+    um.mockImplementation(async (a: any) => (a.where.AND && a.where.steamId === '1' ? { count: 0 } : orig(a)))
     await run()
     expect(vi.mocked(scrapeGame).mock.calls.map(c => c[0])).toEqual(['2'])
   })

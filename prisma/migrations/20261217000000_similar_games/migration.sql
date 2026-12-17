@@ -9,6 +9,7 @@ CREATE TABLE "GameScrape" (
     "isGame" BOOLEAN NOT NULL,
     "scrapedAt" TIMESTAMP(3),
     "claimedAt" TIMESTAMP(3),
+    "failures" INTEGER NOT NULL DEFAULT 0,
 
     CONSTRAINT "GameScrape_pkey" PRIMARY KEY ("steamId")
 );

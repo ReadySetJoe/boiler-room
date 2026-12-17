@@ -22,7 +22,7 @@ describe('parseStorePage', () => {
   })
 
   it('returns no related for a game page without the section', () => {
-    expect(parseStorePage(fx('app-no-similar.html'))).toEqual({ isGame: true, related: [] })
+    expect(parseStorePage(fx('app-no-similar.html'))).toEqual({ isGame: true, hasBreadcrumbs: true, related: [] })
   })
 
   it('treats DLC as not a game', () => {
@@ -31,17 +31,22 @@ describe('parseStorePage', () => {
 
   it('treats a first crumb with text "All Games" as a game even with an unfamiliar href', () => {
     const html = '<div class="breadcrumbs"><a href="https://example.com/games">  All Games </a></div>'
-    expect(parseStorePage(html)).toEqual({ isGame: true, related: [] })
+    expect(parseStorePage(html)).toEqual({ isGame: true, hasBreadcrumbs: true, related: [] })
   })
 
   it('does not throw on garbage', () => {
-    expect(parseStorePage('<html></html>')).toEqual({ isGame: false, related: [] })
-    expect(parseStorePage('')).toEqual({ isGame: false, related: [] })
-    expect(parseStorePage(undefined as unknown as string)).toEqual({ isGame: false, related: [] })
+    expect(parseStorePage('<html></html>')).toEqual({ isGame: false, hasBreadcrumbs: false, related: [] })
+    expect(parseStorePage('')).toEqual({ isGame: false, hasBreadcrumbs: false, related: [] })
+    expect(parseStorePage(undefined as unknown as string)).toEqual({ isGame: false, hasBreadcrumbs: false, related: [] })
   })
 
   it('does not throw on a carousel with malformed props', () => {
     const html = '<ul class="breadcrumbs"><a href="x?term=&snr=1">All Games</a></ul><div data-featuretarget="storeitems-carousel" data-props="{bad"></div>'
-    expect(parseStorePage(html)).toEqual({ isGame: true, related: [] })
+    expect(parseStorePage(html)).toEqual({ isGame: true, hasBreadcrumbs: true, related: [] })
+  })
+
+  it('reports hasBreadcrumbs true for a non-game page with breadcrumbs', () => {
+    const html = '<div class="breadcrumbs"><a href="x?category1=994&term=">Software</a></div>'
+    expect(parseStorePage(html)).toMatchObject({ isGame: false, hasBreadcrumbs: true })
   })
 })

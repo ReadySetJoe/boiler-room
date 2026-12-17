@@ -122,6 +122,7 @@ model GameScrape {
   isGame    Boolean
   scrapedAt DateTime?
   claimedAt DateTime?
+  failures  Int       @default(0)
 }
 
 model GameRelation {
