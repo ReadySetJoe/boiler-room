@@ -3,6 +3,8 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { parseStorePage } from '../../lib/similar/parse'
 
+// Note: fixtures/app-no-similar.html is hand-edited from Plants vs. Zombies GOTY (3590):
+// the "More like this" carousel was removed and rgApps emptied.
 const fx = (n: string) => readFileSync(join(__dirname, 'fixtures', n), 'utf8')
 
 describe('parseStorePage', () => {
@@ -25,6 +27,11 @@ describe('parseStorePage', () => {
 
   it('treats DLC as not a game', () => {
     expect(parseStorePage(fx('app-dlc.html')).isGame).toBe(false)
+  })
+
+  it('treats a first crumb with text "All Games" as a game even with an unfamiliar href', () => {
+    const html = '<div class="breadcrumbs"><a href="https://example.com/games">  All Games </a></div>'
+    expect(parseStorePage(html)).toEqual({ isGame: true, related: [] })
   })
 
   it('does not throw on garbage', () => {

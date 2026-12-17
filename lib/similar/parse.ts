@@ -48,7 +48,8 @@ function readAppData(doc: Document): Record<string, { name?: string; small_capsu
 
 /**
  * Parses a Steam store app page.
- * - isGame: first breadcrumb is "All Games" (not Software/Soundtracks/Demos/etc.)
+ * - isGame: first breadcrumb is the games crumb (href has term= without category1=,
+ *   OR its text is "All Games"; so not Software/Soundtracks/Demos/etc.)
  *   and the breadcrumbs do not contain a "Downloadable Content" (/dlc/) link.
  * - related: the "More like this" carousel (data-props.appIDs with navKey
  *   more_like_this_carousel), resolved to name/image via the page's
@@ -64,7 +65,10 @@ export function parseStorePage(html: string): ParsedStorePage {
     if (crumbs.length === 0) return EMPTY()
     const first = crumbs[0].getAttribute('href') ?? ''
     const isDlc = crumbs.some((a) => /\/dlc\/\d+/.test(a.getAttribute('href') ?? ''))
-    const isGame = /[?&]term=/.test(first) && !/category1=/.test(first) && !isDlc
+    const firstText = (crumbs[0].textContent ?? '').trim().toLowerCase()
+    const isGamesCrumb =
+      (/[?&]term=/.test(first) && !/category1=/.test(first)) || firstText === 'all games'
+    const isGame = isGamesCrumb && !isDlc
     if (!isGame) return { isGame: false, related: [] }
 
     let ids: unknown[] = []
