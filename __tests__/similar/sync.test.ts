@@ -106,7 +106,11 @@ describe('syncBatch', () => {
     expect(r).toMatchObject({ retryable: true, done: false, scanned: 1 })
     expect(scrapes.get('2')!.scrapedAt).toBeNull()
     expect(scrapes.get('2')!.claimedAt).toBeNull()
-    expect(relations).toHaveLength(1)
+    expect(claimLog).toEqual(['claim:1', 'release:1', 'claim:2', 'release:2'])
+    const claimCall = (prisma as any).gameScrape.updateMany.mock.calls.find((c: any) => c[0].where.steamId === '2' && c[0].where.OR)
+    expect(claimCall[0].where.OR).toHaveLength(2)
+    expect(scrapes.get('1')!.scrapedAt).toBeInstanceOf(Date)
+    expect(relations).toEqual([expect.objectContaining({ sourceSteamId: '1' })])
     expect(userUpdates).toEqual([])
   })
 
@@ -118,6 +122,24 @@ describe('syncBatch', () => {
     await vi.runAllTimersAsync()
     await assertion
     expect(scrapes.get('1')!.claimedAt).toBeNull()
+    expect(scrapes.get('1')!.scrapedAt).toBeNull()
+    expect(claimLog).toEqual(['claim:1', 'release:1'])
+  })
+
+  it('replaces relations inside one $transaction per scraped game', async () => {
+    vi.mocked(fetchOwnedGames).mockResolvedValue(lib(2))
+    vi.mocked(scrapeGame).mockResolvedValue(ok())
+    const p = prisma as any
+    p.$transaction.mockImplementation(async (ops: Promise<any>[]) => {
+      expect(ops).toHaveLength(3)
+      expect(p.gameRelation.deleteMany).toHaveBeenCalledTimes(p.$transaction.mock.calls.length)
+      expect(p.gameRelation.createMany).toHaveBeenCalledTimes(p.$transaction.mock.calls.length)
+      return Promise.all(ops)
+    })
+    await run()
+    expect(p.$transaction).toHaveBeenCalledTimes(2)
+    expect(p.gameRelation.deleteMany.mock.calls.map((c: any) => c[0].where.sourceSteamId)).toEqual(['1', '2'])
+    expect(p.gameRelation.createMany.mock.calls[0][0].skipDuplicates).toBe(true)
   })
 
   it('skips fresh games and selects stale ones', async () => {
