@@ -27,6 +27,12 @@ beforeEach(() => {
   vi.mocked(fetchOwnedGames).mockReset().mockResolvedValue([])
 })
 
+const expectNoWork = () => {
+  expect(syncBatch).not.toHaveBeenCalled()
+  expect(rank).not.toHaveBeenCalled()
+  expect(fetchOwnedGames).not.toHaveBeenCalled()
+}
+
 const ops: [string, any][] = [
   ['getRecommendations', getRecommendations],
   ['getSimilarStatus', getSimilarStatus],
@@ -37,10 +43,12 @@ describe.each(ops)('%s auth', (_n, fn) => {
   it('rejects when unauthenticated', async () => {
     vi.mocked(getServerSession).mockResolvedValue(null)
     await expect(call(fn)).rejects.toMatchObject({ extensions: { code: 'UNAUTHENTICATED' } })
+    expectNoWork()
   })
   it('rejects when user has no steamId', async () => {
     find().mockResolvedValue({ id: 'u1', steamId: null, similarSyncedAt: null })
     await expect(call(fn)).rejects.toMatchObject({ extensions: { code: 'UNAUTHENTICATED' } })
+    expectNoWork()
   })
 })
 
@@ -76,5 +84,18 @@ describe('getRecommendations', () => {
     expect(fetchOwnedGames).toHaveBeenCalledWith('765')
     expect(rank).toHaveBeenCalledWith([{ id: '1', name: 'A' }])
     expect(out).toEqual([{ id: '9', name: 'R', image: 'ri', url: 'u', because: [{ id: '1', name: 'A' }] }])
+  })
+})
+
+describe('session lookup and restart default', () => {
+  it('passes context req and res to getServerSession', async () => {
+    await call(getSimilarStatus)
+    const args = vi.mocked(getServerSession).mock.calls[0]
+    expect(args[0]).toBe(ctx.req)
+    expect(args[1]).toBe(ctx.res)
+  })
+  it('passes restart undefined to syncBatch when omitted', async () => {
+    await call(syncSimilarGames, {})
+    expect(syncBatch).toHaveBeenCalledWith({ id: 'u1', steamId: '765' }, { restart: undefined })
   })
 })
