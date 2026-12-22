@@ -27,6 +27,20 @@ export type BundleSortOptions = {
   order: SortOrder;
 };
 
+export type FriendWishlistStatus = {
+  __typename?: 'FriendWishlistStatus';
+  appIds: Array<Scalars['ID']['output']>;
+  friendId: Scalars['ID']['output'];
+  visible: Scalars['Boolean']['output'];
+};
+
+export type FriendWishlists = {
+  __typename?: 'FriendWishlists';
+  friends: Array<FriendWishlistStatus>;
+  games: Array<WishlistGame>;
+  ownedKnown: Scalars['Boolean']['output'];
+};
+
 export type MultiStoreResult = {
   __typename?: 'MultiStoreResult';
   cheapestEverDate?: Maybe<Scalars['String']['output']>;
@@ -51,6 +65,7 @@ export type MutationSyncSimilarGamesArgs = {
 export type Query = {
   __typename?: 'Query';
   getBundlesByGameName?: Maybe<Array<Maybe<SteamBundle>>>;
+  getFriendWishlists: FriendWishlists;
   getGamePrices?: Maybe<MultiStoreResult>;
   getMyBundles?: Maybe<Array<Maybe<SteamBundle>>>;
   getMyFriends?: Maybe<Array<Maybe<SteamFriend>>>;
@@ -68,6 +83,11 @@ export type Query = {
 
 export type QueryGetBundlesByGameNameArgs = {
   name: Scalars['String']['input'];
+};
+
+
+export type QueryGetFriendWishlistsArgs = {
+  friendIds: Array<Scalars['String']['input']>;
 };
 
 
@@ -201,12 +221,34 @@ export type StorePrice = {
   storeName: Scalars['String']['output'];
 };
 
+export type WishlistGame = {
+  __typename?: 'WishlistGame';
+  appId: Scalars['ID']['output'];
+  comingSoon: Scalars['Boolean']['output'];
+  discountPercent: Scalars['Int']['output'];
+  image?: Maybe<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  originalPrice?: Maybe<Scalars['String']['output']>;
+  owned: Scalars['Boolean']['output'];
+  price?: Maybe<Scalars['String']['output']>;
+  priceInCents?: Maybe<Scalars['Int']['output']>;
+  url: Scalars['String']['output'];
+  wantedBy: Array<Scalars['ID']['output']>;
+};
+
 export type GetBundlesByGameNameQueryVariables = Exact<{
   name: Scalars['String']['input'];
 }>;
 
 
 export type GetBundlesByGameNameQuery = { __typename?: 'Query', getBundlesByGameName?: Array<{ __typename?: 'SteamBundle', id?: string | null, name: string, image?: string | null, url?: string | null, price?: string | null, discount?: string | null, games?: Array<{ __typename?: 'SteamGame', id?: string | null, name: string, image?: string | null, url?: string | null } | null> | null } | null> | null };
+
+export type GetFriendWishlistsQueryVariables = Exact<{
+  friendIds: Array<Scalars['String']['input']> | Scalars['String']['input'];
+}>;
+
+
+export type GetFriendWishlistsQuery = { __typename?: 'Query', getFriendWishlists: { __typename?: 'FriendWishlists', ownedKnown: boolean, friends: Array<{ __typename?: 'FriendWishlistStatus', friendId: string, visible: boolean, appIds: Array<string> }>, games: Array<{ __typename?: 'WishlistGame', appId: string, name: string, image?: string | null, url: string, price?: string | null, originalPrice?: string | null, priceInCents?: number | null, discountPercent: number, comingSoon: boolean, owned: boolean, wantedBy: Array<string> }> } };
 
 export type GetGamePricesQueryVariables = Exact<{
   gameId: Scalars['String']['input'];
@@ -294,6 +336,7 @@ export type UpdateUserGameBundleQuery = { __typename?: 'Query', updateUserGameBu
 
 
 export const GetBundlesByGameNameDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetBundlesByGameName"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"getBundlesByGameName"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"name"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"image"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"price"}},{"kind":"Field","name":{"kind":"Name","value":"discount"}},{"kind":"Field","name":{"kind":"Name","value":"games"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"image"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]} as unknown as DocumentNode<GetBundlesByGameNameQuery, GetBundlesByGameNameQueryVariables>;
+export const GetFriendWishlistsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetFriendWishlists"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"friendIds"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"getFriendWishlists"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"friendIds"},"value":{"kind":"Variable","name":{"kind":"Name","value":"friendIds"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ownedKnown"}},{"kind":"Field","name":{"kind":"Name","value":"friends"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"friendId"}},{"kind":"Field","name":{"kind":"Name","value":"visible"}},{"kind":"Field","name":{"kind":"Name","value":"appIds"}}]}},{"kind":"Field","name":{"kind":"Name","value":"games"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"appId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"image"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"price"}},{"kind":"Field","name":{"kind":"Name","value":"originalPrice"}},{"kind":"Field","name":{"kind":"Name","value":"priceInCents"}},{"kind":"Field","name":{"kind":"Name","value":"discountPercent"}},{"kind":"Field","name":{"kind":"Name","value":"comingSoon"}},{"kind":"Field","name":{"kind":"Name","value":"owned"}},{"kind":"Field","name":{"kind":"Name","value":"wantedBy"}}]}}]}}]}}]} as unknown as DocumentNode<GetFriendWishlistsQuery, GetFriendWishlistsQueryVariables>;
 export const GetGamePricesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetGamePrices"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"gameId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"getGamePrices"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"gameId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"gameId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"gameId"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"thumb"}},{"kind":"Field","name":{"kind":"Name","value":"cheapestPrice"}},{"kind":"Field","name":{"kind":"Name","value":"cheapestEverPrice"}},{"kind":"Field","name":{"kind":"Name","value":"cheapestEverDate"}},{"kind":"Field","name":{"kind":"Name","value":"stores"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"storeId"}},{"kind":"Field","name":{"kind":"Name","value":"storeName"}},{"kind":"Field","name":{"kind":"Name","value":"price"}},{"kind":"Field","name":{"kind":"Name","value":"retailPrice"}},{"kind":"Field","name":{"kind":"Name","value":"savings"}},{"kind":"Field","name":{"kind":"Name","value":"dealUrl"}},{"kind":"Field","name":{"kind":"Name","value":"storeIcon"}}]}}]}}]}}]} as unknown as DocumentNode<GetGamePricesQuery, GetGamePricesQueryVariables>;
 export const GetMyBundlesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMyBundles"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"sort"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"SortOptions"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"getMyBundles"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"sort"},"value":{"kind":"Variable","name":{"kind":"Name","value":"sort"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"image"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"price"}},{"kind":"Field","name":{"kind":"Name","value":"games"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"image"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]} as unknown as DocumentNode<GetMyBundlesQuery, GetMyBundlesQueryVariables>;
 export const GetMyFriendsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMyFriends"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"getMyFriends"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"avatar"}}]}}]}}]} as unknown as DocumentNode<GetMyFriendsQuery, GetMyFriendsQueryVariables>;

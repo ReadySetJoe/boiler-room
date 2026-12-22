@@ -75,12 +75,39 @@ type MultiStoreResult {
   stores: [StorePrice!]!
 }
 
+type FriendWishlistStatus {
+  friendId: ID!
+  visible: Boolean!
+  appIds: [ID!]!
+}
+
+type WishlistGame {
+  appId: ID!
+  name: String!
+  image: String
+  url: String!
+  price: String
+  originalPrice: String
+  priceInCents: Int
+  discountPercent: Int!
+  comingSoon: Boolean!
+  owned: Boolean!
+  wantedBy: [ID!]!
+}
+
+type FriendWishlists {
+  friends: [FriendWishlistStatus!]!
+  games: [WishlistGame!]!
+  ownedKnown: Boolean!
+}
+
 type Query {
   getBundlesByGameName(name: String!): [SteamBundle]
   getMyBundles(sort: SortOptions): [SteamBundle]
   getMyLibrary(sort: SortOptions): [SteamGame]
   getMyFriends: [SteamFriend]
   getSharedGames(friendIds: [String!]!): [SharedGame]
+  getFriendWishlists(friendIds: [String!]!): FriendWishlists!
   getUserBundles(sort: BundleSortOptions): [SteamBundle]
   searchSteam(q: String!, bundlesOnly: Boolean): [SteamGame]
   searchMultiStore(q: String!): [MultiStoreResult]

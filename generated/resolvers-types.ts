@@ -27,6 +27,20 @@ export type BundleSortOptions = {
   order: SortOrder;
 };
 
+export type FriendWishlistStatus = {
+  __typename?: 'FriendWishlistStatus';
+  appIds: Array<Scalars['ID']['output']>;
+  friendId: Scalars['ID']['output'];
+  visible: Scalars['Boolean']['output'];
+};
+
+export type FriendWishlists = {
+  __typename?: 'FriendWishlists';
+  friends: Array<FriendWishlistStatus>;
+  games: Array<WishlistGame>;
+  ownedKnown: Scalars['Boolean']['output'];
+};
+
 export type MultiStoreResult = {
   __typename?: 'MultiStoreResult';
   cheapestEverDate?: Maybe<Scalars['String']['output']>;
@@ -51,6 +65,7 @@ export type MutationSyncSimilarGamesArgs = {
 export type Query = {
   __typename?: 'Query';
   getBundlesByGameName?: Maybe<Array<Maybe<SteamBundle>>>;
+  getFriendWishlists: FriendWishlists;
   getGamePrices?: Maybe<MultiStoreResult>;
   getMyBundles?: Maybe<Array<Maybe<SteamBundle>>>;
   getMyFriends?: Maybe<Array<Maybe<SteamFriend>>>;
@@ -68,6 +83,11 @@ export type Query = {
 
 export type QueryGetBundlesByGameNameArgs = {
   name: Scalars['String']['input'];
+};
+
+
+export type QueryGetFriendWishlistsArgs = {
+  friendIds: Array<Scalars['String']['input']>;
 };
 
 
@@ -201,6 +221,21 @@ export type StorePrice = {
   storeName: Scalars['String']['output'];
 };
 
+export type WishlistGame = {
+  __typename?: 'WishlistGame';
+  appId: Scalars['ID']['output'];
+  comingSoon: Scalars['Boolean']['output'];
+  discountPercent: Scalars['Int']['output'];
+  image?: Maybe<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  originalPrice?: Maybe<Scalars['String']['output']>;
+  owned: Scalars['Boolean']['output'];
+  price?: Maybe<Scalars['String']['output']>;
+  priceInCents?: Maybe<Scalars['Int']['output']>;
+  url: Scalars['String']['output'];
+  wantedBy: Array<Scalars['ID']['output']>;
+};
+
 export type WithIndex<TObject> = TObject & Record<string, any>;
 export type ResolversObject<TObject> = WithIndex<TObject>;
 
@@ -276,6 +311,8 @@ export type ResolversTypes = ResolversObject<{
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   BundleSortField: BundleSortField;
   BundleSortOptions: BundleSortOptions;
+  FriendWishlistStatus: ResolverTypeWrapper<FriendWishlistStatus>;
+  FriendWishlists: ResolverTypeWrapper<FriendWishlists>;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
   MultiStoreResult: ResolverTypeWrapper<MultiStoreResult>;
@@ -294,12 +331,15 @@ export type ResolversTypes = ResolversObject<{
   SteamGameRef: ResolverTypeWrapper<SteamGameRef>;
   StorePrice: ResolverTypeWrapper<StorePrice>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
+  WishlistGame: ResolverTypeWrapper<WishlistGame>;
 }>;
 
 /** Mapping between all available schema types and the resolvers parents */
 export type ResolversParentTypes = ResolversObject<{
   Boolean: Scalars['Boolean']['output'];
   BundleSortOptions: BundleSortOptions;
+  FriendWishlistStatus: FriendWishlistStatus;
+  FriendWishlists: FriendWishlists;
   ID: Scalars['ID']['output'];
   Int: Scalars['Int']['output'];
   MultiStoreResult: MultiStoreResult;
@@ -316,6 +356,21 @@ export type ResolversParentTypes = ResolversObject<{
   SteamGameRef: SteamGameRef;
   StorePrice: StorePrice;
   String: Scalars['String']['output'];
+  WishlistGame: WishlistGame;
+}>;
+
+export type FriendWishlistStatusResolvers<ContextType = any, ParentType extends ResolversParentTypes['FriendWishlistStatus'] = ResolversParentTypes['FriendWishlistStatus']> = ResolversObject<{
+  appIds?: Resolver<Array<ResolversTypes['ID']>, ParentType, ContextType>;
+  friendId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  visible?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
+export type FriendWishlistsResolvers<ContextType = any, ParentType extends ResolversParentTypes['FriendWishlists'] = ResolversParentTypes['FriendWishlists']> = ResolversObject<{
+  friends?: Resolver<Array<ResolversTypes['FriendWishlistStatus']>, ParentType, ContextType>;
+  games?: Resolver<Array<ResolversTypes['WishlistGame']>, ParentType, ContextType>;
+  ownedKnown?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
 export type MultiStoreResultResolvers<ContextType = any, ParentType extends ResolversParentTypes['MultiStoreResult'] = ResolversParentTypes['MultiStoreResult']> = ResolversObject<{
@@ -335,6 +390,7 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
 
 export type QueryResolvers<ContextType = any, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
   getBundlesByGameName?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryGetBundlesByGameNameArgs, 'name'>>;
+  getFriendWishlists?: Resolver<ResolversTypes['FriendWishlists'], ParentType, ContextType, RequireFields<QueryGetFriendWishlistsArgs, 'friendIds'>>;
   getGamePrices?: Resolver<Maybe<ResolversTypes['MultiStoreResult']>, ParentType, ContextType, RequireFields<QueryGetGamePricesArgs, 'gameId'>>;
   getMyBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, Partial<QueryGetMyBundlesArgs>>;
   getMyFriends?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamFriend']>>>, ParentType, ContextType>;
@@ -423,7 +479,24 @@ export type StorePriceResolvers<ContextType = any, ParentType extends ResolversP
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
+export type WishlistGameResolvers<ContextType = any, ParentType extends ResolversParentTypes['WishlistGame'] = ResolversParentTypes['WishlistGame']> = ResolversObject<{
+  appId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  comingSoon?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  discountPercent?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  originalPrice?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  owned?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  price?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  priceInCents?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+  url?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  wantedBy?: Resolver<Array<ResolversTypes['ID']>, ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
 export type Resolvers<ContextType = any> = ResolversObject<{
+  FriendWishlistStatus?: FriendWishlistStatusResolvers<ContextType>;
+  FriendWishlists?: FriendWishlistsResolvers<ContextType>;
   MultiStoreResult?: MultiStoreResultResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
@@ -436,5 +509,6 @@ export type Resolvers<ContextType = any> = ResolversObject<{
   SteamGame?: SteamGameResolvers<ContextType>;
   SteamGameRef?: SteamGameRefResolvers<ContextType>;
   StorePrice?: StorePriceResolvers<ContextType>;
+  WishlistGame?: WishlistGameResolvers<ContextType>;
 }>;
 

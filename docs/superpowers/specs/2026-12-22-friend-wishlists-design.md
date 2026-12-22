@@ -76,6 +76,7 @@ type WishlistGame {
   url: String!
   price: String                       # formatted, e.g. "$9.99"; null if none
   originalPrice: String
+  priceInCents: Int                   # numeric, for price sorting; null if none
   discountPercent: Int!
   comingSoon: Boolean!
   owned: Boolean!

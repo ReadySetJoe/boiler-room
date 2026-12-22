@@ -14,7 +14,7 @@ type SteamResponseFriend = {
 
 const MAX_FRIENDS_PER_QUERY = 20;
 
-async function fetchFriendIds(steamId: string): Promise<string[]> {
+export async function fetchFriendIds(steamId: string): Promise<string[]> {
   const res = await axios.get(
     `https://api.steampowered.com/ISteamUser/GetFriendList/v0001/?relationship=friend&key=${process.env.STEAM_API_KEY}&steamid=${steamId}&format=json`
   );

@@ -1,0 +1,23 @@
+query GetFriendWishlists($friendIds: [String!]!) {
+  getFriendWishlists(friendIds: $friendIds) {
+    ownedKnown
+    friends {
+      friendId
+      visible
+      appIds
+    }
+    games {
+      appId
+      name
+      image
+      url
+      price
+      originalPrice
+      priceInCents
+      discountPercent
+      comingSoon
+      owned
+      wantedBy
+    }
+  }
+}

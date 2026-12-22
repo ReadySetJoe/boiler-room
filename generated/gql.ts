@@ -14,6 +14,7 @@ import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/
  */
 const documents = {
     "query GetBundlesByGameName($name: String!) {\n  getBundlesByGameName(name: $name) {\n    id\n    name\n    image\n    url\n    price\n    discount\n    games {\n      id\n      name\n      image\n      url\n    }\n  }\n}": types.GetBundlesByGameNameDocument,
+    "query GetFriendWishlists($friendIds: [String!]!) {\n  getFriendWishlists(friendIds: $friendIds) {\n    ownedKnown\n    friends {\n      friendId\n      visible\n      appIds\n    }\n    games {\n      appId\n      name\n      image\n      url\n      price\n      originalPrice\n      priceInCents\n      discountPercent\n      comingSoon\n      owned\n      wantedBy\n    }\n  }\n}": types.GetFriendWishlistsDocument,
     "query GetGamePrices($gameId: String!) {\n  getGamePrices(gameId: $gameId) {\n    gameId\n    title\n    thumb\n    cheapestPrice\n    cheapestEverPrice\n    cheapestEverDate\n    stores {\n      storeId\n      storeName\n      price\n      retailPrice\n      savings\n      dealUrl\n      storeIcon\n    }\n  }\n}": types.GetGamePricesDocument,
     "query GetMyBundles($sort: SortOptions) {\n  getMyBundles(sort: $sort) {\n    id\n    name\n    image\n    url\n    price\n    games {\n      id\n      name\n      image\n      url\n    }\n  }\n}": types.GetMyBundlesDocument,
     "query GetMyFriends {\n  getMyFriends {\n    id\n    name\n    avatar\n  }\n}": types.GetMyFriendsDocument,
@@ -47,6 +48,10 @@ export function graphql(source: string): unknown;
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "query GetBundlesByGameName($name: String!) {\n  getBundlesByGameName(name: $name) {\n    id\n    name\n    image\n    url\n    price\n    discount\n    games {\n      id\n      name\n      image\n      url\n    }\n  }\n}"): (typeof documents)["query GetBundlesByGameName($name: String!) {\n  getBundlesByGameName(name: $name) {\n    id\n    name\n    image\n    url\n    price\n    discount\n    games {\n      id\n      name\n      image\n      url\n    }\n  }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query GetFriendWishlists($friendIds: [String!]!) {\n  getFriendWishlists(friendIds: $friendIds) {\n    ownedKnown\n    friends {\n      friendId\n      visible\n      appIds\n    }\n    games {\n      appId\n      name\n      image\n      url\n      price\n      originalPrice\n      priceInCents\n      discountPercent\n      comingSoon\n      owned\n      wantedBy\n    }\n  }\n}"): (typeof documents)["query GetFriendWishlists($friendIds: [String!]!) {\n  getFriendWishlists(friendIds: $friendIds) {\n    ownedKnown\n    friends {\n      friendId\n      visible\n      appIds\n    }\n    games {\n      appId\n      name\n      image\n      url\n      price\n      originalPrice\n      priceInCents\n      discountPercent\n      comingSoon\n      owned\n      wantedBy\n    }\n  }\n}"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

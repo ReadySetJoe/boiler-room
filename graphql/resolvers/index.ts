@@ -7,6 +7,7 @@ import {
   updateUserGameBundle,
 } from './bundle';
 import { getMyFriends, getSharedGames } from './friend';
+import { getFriendWishlists } from './wishlist';
 import { getMyLibrary } from './library';
 import { searchSteam } from './search';
 import {
@@ -19,6 +20,7 @@ import { searchMultiStore, getGamePrices } from './multistore';
 const resolvers: Resolvers = {
   Query: {
     getBundlesByGameName,
+    getFriendWishlists,
     getGamePrices,
     getMyBundles,
     getMyFriends,
