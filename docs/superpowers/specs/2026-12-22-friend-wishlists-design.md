@@ -63,6 +63,7 @@ type FriendWishlists {
   friends: [FriendWishlistStatus!]!   # one per requested friend
   games: [WishlistGame!]!             # unique games across all of them
   ownedKnown: Boolean!                # false if the user's library is private
+  detailsIncomplete: Boolean!         # some games could not be loaded from Steam
 }
 type FriendWishlistStatus {
   friendId: ID!

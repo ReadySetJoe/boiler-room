@@ -1,3 +1,5 @@
+import axios from 'axios';
+import { GraphQLError } from 'graphql';
 import type {
   FriendWishlists,
   QueryResolvers,
@@ -11,6 +13,13 @@ const MAX_FRIENDS = 30;
 const WISHLIST_CONCURRENCY = 5;
 const DETAILS_BATCH = 100;
 const CACHE_TTL_MS = 2 * 60 * 1000;
+// One request must not fan out without bound: wishlists can be thousands long.
+const MAX_ITEMS_PER_FRIEND = 500;
+const MAX_UNIQUE_GAMES = 3000;
+const DETAILS_CONCURRENCY = 3;
+const DETAILS_TIMEOUT_MS = 10_000;
+const DETAIL_CACHE_MAX = 5000;
+const ASSET_BASE = 'https://shared.fastly.steamstatic.com/store_item_assets/';
 const API = 'https://api.steampowered.com';
 
 type WishlistItem = { appid: number; priority?: number; date_added?: number };
@@ -19,6 +28,7 @@ type StoreItem = {
   name?: string;
   is_free?: boolean;
   is_coming_soon?: boolean;
+  assets?: { asset_url_format?: string; header?: string };
   best_purchase_option?: {
     formatted_final_price?: string;
     formatted_original_price?: string;
@@ -34,12 +44,15 @@ async function mapWithConcurrency<T, R>(
 ): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let next = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const i = next++;
-      results[i] = await fn(items[i]);
+  const workers = Array.from(
+    { length: Math.min(limit, items.length) },
+    async () => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await fn(items[i]);
+      }
     }
-  });
+  );
   await Promise.all(workers);
   return results;
 }
@@ -61,33 +74,90 @@ async function fetchWishlist(friendId: string): Promise<string[] | null> {
     );
     const items = res.response?.items;
     if (!Array.isArray(items) || items.length === 0) return null;
-    return [...items].sort(byPriorityThenNewest).map(i => String(i.appid));
+    return [...items]
+      .sort(byPriorityThenNewest)
+      .slice(0, MAX_ITEMS_PER_FRIEND)
+      .map(i => String(i.appid));
   } catch {
     return null;
   }
 }
 
-async function fetchDetails(appIds: string[]): Promise<Map<string, StoreItem>> {
-  const found = new Map<string, StoreItem>();
-  for (let i = 0; i < appIds.length; i += DETAILS_BATCH) {
-    const input = {
-      ids: appIds.slice(i, i + DETAILS_BATCH).map(id => ({ appid: Number(id) })),
-      context: { country_code: 'US', language: 'english' },
-      data_request: { include_basic_info: true },
-    };
-    try {
-      const res = await cachedGetJson<{ response?: { store_items?: StoreItem[] } }>(
-        `${API}/IStoreBrowseService/GetItems/v1/?key=${process.env.STEAM_API_KEY}&input_json=${encodeURIComponent(JSON.stringify(input))}`,
-        CACHE_TTL_MS
-      );
-      for (const item of res.response?.store_items ?? []) {
-        if (item.name) found.set(String(item.appid), item);
+// Per-game cache so toggling friends only fetches games we haven't seen.
+const detailCache = new Map<string, { expires: number; item: StoreItem }>();
+
+export function clearWishlistCache() {
+  detailCache.clear();
+}
+
+const trim = (item: StoreItem): StoreItem => ({
+  appid: item.appid,
+  name: item.name,
+  is_free: item.is_free,
+  is_coming_soon: item.is_coming_soon,
+  assets: item.assets && {
+    asset_url_format: item.assets.asset_url_format,
+    header: item.assets.header,
+  },
+  best_purchase_option: item.best_purchase_option && {
+    formatted_final_price: item.best_purchase_option.formatted_final_price,
+    formatted_original_price:
+      item.best_purchase_option.formatted_original_price,
+    final_price_in_cents: item.best_purchase_option.final_price_in_cents,
+    discount_pct: item.best_purchase_option.discount_pct,
+  },
+});
+
+async function fetchDetailsBatch(ids: string[]): Promise<boolean> {
+  const input = {
+    ids: ids.map(id => ({ appid: Number(id) })),
+    context: { country_code: 'US', language: 'english' },
+    data_request: { include_basic_info: true, include_assets: true },
+  };
+  try {
+    const res = await axios.get(
+      `${API}/IStoreBrowseService/GetItems/v1/?key=${process.env.STEAM_API_KEY}&input_json=${encodeURIComponent(JSON.stringify(input))}`,
+      { timeout: DETAILS_TIMEOUT_MS }
+    );
+    const body = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+    const expires = Date.now() + CACHE_TTL_MS;
+    for (const item of (body?.response?.store_items ?? []) as StoreItem[]) {
+      if (!item.name) continue;
+      if (detailCache.size >= DETAIL_CACHE_MAX) {
+        const oldest = detailCache.keys().next().value;
+        if (oldest !== undefined) detailCache.delete(oldest);
       }
-    } catch {
-      // A failed batch just leaves those games out; it must not fail the query.
+      detailCache.set(String(item.appid), { expires, item: trim(item) });
     }
+    return true;
+  } catch {
+    return false;
   }
-  return found;
+}
+
+async function fetchDetails(
+  appIds: string[]
+): Promise<{ found: Map<string, StoreItem>; failedBatches: number }> {
+  const now = Date.now();
+  const missing = appIds.filter(
+    id => (detailCache.get(id)?.expires ?? 0) <= now
+  );
+  const batches: string[][] = [];
+  for (let i = 0; i < missing.length; i += DETAILS_BATCH) {
+    batches.push(missing.slice(i, i + DETAILS_BATCH));
+  }
+  const ok = await mapWithConcurrency(
+    batches,
+    DETAILS_CONCURRENCY,
+    fetchDetailsBatch
+  );
+
+  const found = new Map<string, StoreItem>();
+  for (const id of appIds) {
+    const hit = detailCache.get(id);
+    if (hit) found.set(id, hit.item);
+  }
+  return { found, failedBatches: ok.filter(x => !x).length };
 }
 
 async function fetchOwnedIds(steamId: string): Promise<Set<string> | null> {
@@ -97,6 +167,16 @@ async function fetchOwnedIds(steamId: string): Promise<Set<string> | null> {
   } catch {
     return null;
   }
+}
+
+// Steam's art paths are not always /steam/apps/<id>/header.jpg (hashed
+// filenames are common, especially for newer and unreleased games).
+function headerImage(appId: string, item: StoreItem): string {
+  const { asset_url_format: format, header } = item.assets ?? {};
+  if (format && header) {
+    return ASSET_BASE + format.replace('${FILENAME}', header);
+  }
+  return `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`;
 }
 
 export const getFriendWishlists: QueryResolvers['getFriendWishlists'] = async (
@@ -111,7 +191,12 @@ export const getFriendWishlists: QueryResolvers['getFriendWishlists'] = async (
     throw forbidden(`Select at most ${MAX_FRIENDS} friends`);
   }
   if (requested.length === 0) {
-    return { friends: [], games: [], ownedKnown: false };
+    return {
+      friends: [],
+      games: [],
+      ownedKnown: false,
+      detailsIncomplete: false,
+    };
   }
 
   const myFriends = new Set(await fetchFriendIds(steamId));
@@ -119,25 +204,45 @@ export const getFriendWishlists: QueryResolvers['getFriendWishlists'] = async (
     throw forbidden('You can only view wishlists of your Steam friends');
   }
 
-  const lists = await mapWithConcurrency(requested, WISHLIST_CONCURRENCY, fetchWishlist);
-  const uniqueAppIds = [...new Set(lists.flatMap(l => l ?? []))];
+  const lists = await mapWithConcurrency(
+    requested,
+    WISHLIST_CONCURRENCY,
+    fetchWishlist
+  );
+  const uniqueAppIds = [...new Set(lists.flatMap(l => l ?? []))].slice(
+    0,
+    MAX_UNIQUE_GAMES
+  );
   if (uniqueAppIds.length === 0) {
     return {
-      friends: requested.map(friendId => ({ friendId, visible: false, appIds: [] })),
+      friends: requested.map(friendId => ({
+        friendId,
+        visible: false,
+        appIds: [],
+      })),
       games: [],
       ownedKnown: false,
+      detailsIncomplete: false,
     };
   }
 
-  const [details, ownedIds] = await Promise.all([
+  const [{ found: details, failedBatches }, ownedIds] = await Promise.all([
     fetchDetails(uniqueAppIds),
     fetchOwnedIds(steamId),
   ]);
 
+  if (failedBatches > 0 && details.size === 0) {
+    throw new GraphQLError(
+      'Steam store is unavailable right now. Please try again shortly.',
+      { extensions: { code: 'STEAM_UNAVAILABLE' } }
+    );
+  }
+
   const wantedBy = new Map<string, string[]>();
   const friends = requested.map((friendId, i) => {
     const appIds = (lists[i] ?? []).filter(id => details.has(id));
-    for (const id of appIds) wantedBy.set(id, [...(wantedBy.get(id) ?? []), friendId]);
+    for (const id of appIds)
+      wantedBy.set(id, [...(wantedBy.get(id) ?? []), friendId]);
     return { friendId, visible: lists[i] !== null, appIds };
   });
 
@@ -149,7 +254,7 @@ export const getFriendWishlists: QueryResolvers['getFriendWishlists'] = async (
     return {
       appId,
       name: item.name as string,
-      image: `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`,
+      image: headerImage(appId, item),
       url: `https://store.steampowered.com/app/${appId}`,
       price: free ? 'Free' : (option?.formatted_final_price ?? null),
       originalPrice: free ? null : (option?.formatted_original_price ?? null),
@@ -161,5 +266,10 @@ export const getFriendWishlists: QueryResolvers['getFriendWishlists'] = async (
     };
   });
 
-  return { friends, games, ownedKnown: ownedIds !== null };
+  return {
+    friends,
+    games,
+    ownedKnown: ownedIds !== null,
+    detailsIncomplete: failedBatches > 0,
+  };
 };

@@ -36,6 +36,7 @@ export type FriendWishlistStatus = {
 
 export type FriendWishlists = {
   __typename?: 'FriendWishlists';
+  detailsIncomplete: Scalars['Boolean']['output'];
   friends: Array<FriendWishlistStatus>;
   games: Array<WishlistGame>;
   ownedKnown: Scalars['Boolean']['output'];
@@ -367,6 +368,7 @@ export type FriendWishlistStatusResolvers<ContextType = any, ParentType extends 
 }>;
 
 export type FriendWishlistsResolvers<ContextType = any, ParentType extends ResolversParentTypes['FriendWishlists'] = ResolversParentTypes['FriendWishlists']> = ResolversObject<{
+  detailsIncomplete?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   friends?: Resolver<Array<ResolversTypes['FriendWishlistStatus']>, ParentType, ContextType>;
   games?: Resolver<Array<ResolversTypes['WishlistGame']>, ParentType, ContextType>;
   ownedKnown?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;

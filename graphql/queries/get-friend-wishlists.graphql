@@ -1,6 +1,7 @@
 query GetFriendWishlists($friendIds: [String!]!) {
   getFriendWishlists(friendIds: $friendIds) {
     ownedKnown
+    detailsIncomplete
     friends {
       friendId
       visible

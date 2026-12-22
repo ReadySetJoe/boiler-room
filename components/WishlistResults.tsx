@@ -142,6 +142,13 @@ export default function WishlistResults({
 
   return (
     <Stack spacing={3}>
+      {data.detailsIncomplete && (
+        <Alert severity="warning">
+          Some games couldn&apos;t be loaded from Steam right now, so this list
+          may be incomplete. Try again in a moment.
+        </Alert>
+      )}
+
       {invisible.length > 0 && (
         <Alert severity="info">
           No visible wishlist for{' '}

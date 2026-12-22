@@ -11,7 +11,7 @@ import axios from 'axios';
 import { requireUser } from '../lib/auth';
 import { clearHttpCache } from '../lib/http';
 import { fetchOwnedGames } from '../lib/similar/library';
-import { getFriendWishlists } from '../graphql/resolvers/wishlist';
+import { clearWishlistCache, getFriendWishlists } from '../graphql/resolvers/wishlist';
 
 const get = vi.mocked(axios.get);
 const me = vi.mocked(requireUser);
@@ -34,6 +34,7 @@ const idsOf = (url: string) =>
 
 beforeEach(() => {
   clearHttpCache();
+  clearWishlistCache();
   friends = ['222', '333'];
   wishlists = {};
   details = {};
@@ -99,7 +100,12 @@ describe('getFriendWishlists authorization and input', () => {
 
   it('returns empty lists and makes no calls for an empty friendIds', async () => {
     const out = await run([]);
-    expect(out).toEqual({ friends: [], games: [], ownedKnown: false });
+    expect(out).toEqual({
+      friends: [],
+      games: [],
+      ownedKnown: false,
+      detailsIncomplete: false,
+    });
     expect(get).not.toHaveBeenCalled();
     expect(owned).not.toHaveBeenCalled();
   });
@@ -216,5 +222,93 @@ describe('getFriendWishlists data', () => {
     const out = await run(['222']);
     expect(out.ownedKnown).toBe(false);
     expect(out.games.every((g: any) => g.owned === false)).toBe(true);
+  });
+});
+
+describe('getFriendWishlists fix pass (review findings)', () => {
+  it('uses the header asset path Steam provides, with the legacy path as fallback', async () => {
+    wishlists['222'] = [{ appid: 1 }, { appid: 2 }];
+    details = {
+      '1': named('Hashed', {
+        assets: {
+          asset_url_format: 'steam/apps/1/${FILENAME}?t=99',
+          header: 'abc123/header.jpg',
+        },
+      }),
+      '2': named('Plain'),
+    };
+    const out = await run(['222']);
+    const by = (id: string) => out.games.find((g: any) => g.appId === id);
+    expect(by('1').image).toBe(
+      'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1/abc123/header.jpg?t=99'
+    );
+    expect(by('2').image).toBe(
+      'https://cdn.akamai.steamstatic.com/steam/apps/2/header.jpg'
+    );
+    expect(JSON.parse(new URL(callsTo('GetItems')[0]).searchParams.get('input_json')!).data_request.include_assets).toBe(true);
+  });
+
+  it('caps each friend at 500 wishlist items, keeping the highest priority', async () => {
+    wishlists['222'] = Array.from({ length: 600 }, (_, i) => ({ appid: i + 1, priority: i + 1 }));
+    for (let i = 1; i <= 600; i++) details[String(i)] = named(`G${i}`);
+    const out = await run(['222']);
+    expect(out.friends[0].appIds).toHaveLength(500);
+    expect(out.friends[0].appIds[0]).toBe('1');
+    expect(out.friends[0].appIds[499]).toBe('500');
+  });
+
+  it('caps total unique games at 3000 so one request cannot fan out without bound', async () => {
+    friends = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'];
+    friends.forEach((f, n) => {
+      wishlists[f] = Array.from({ length: 500 }, (_, i) => ({ appid: n * 500 + i + 1 }));
+    });
+    for (let i = 1; i <= 3500; i++) details[String(i)] = named(`G${i}`);
+    const out = await run(friends);
+    expect(out.games).toHaveLength(3000);
+    expect(callsTo('GetItems')).toHaveLength(30);
+  });
+
+  it('throws when every details batch fails instead of returning an empty result', async () => {
+    wishlists['222'] = [{ appid: 10 }];
+    details['10'] = named('Ten');
+    const base = get.getMockImplementation()!;
+    get.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url.includes('GetItems')) throw new Error('429');
+      return (base as any)(url, ...rest);
+    });
+    await expect(run(['222'])).rejects.toThrow(/unavailable/i);
+  });
+
+  it('flags detailsIncomplete when only some details batches fail', async () => {
+    wishlists['222'] = Array.from({ length: 150 }, (_, i) => ({ appid: i + 1 }));
+    for (let i = 1; i <= 150; i++) details[String(i)] = named(`G${i}`);
+    const base = get.getMockImplementation()!;
+    let itemCalls = 0;
+    get.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url.includes('GetItems') && ++itemCalls === 2) throw new Error('boom');
+      return (base as any)(url, ...rest);
+    });
+    const out = await run(['222']);
+    expect(out.games).toHaveLength(100);
+    expect(out.detailsIncomplete).toBe(true);
+  });
+
+  it('reports detailsIncomplete false when everything loads', async () => {
+    wishlists['222'] = [{ appid: 10 }];
+    details['10'] = named('Ten');
+    expect((await run(['222'])).detailsIncomplete).toBe(false);
+  });
+
+  it('serves repeat searches from cache and only fetches new games\' details', async () => {
+    wishlists = { '222': [{ appid: 10 }], '333': [{ appid: 10 }, { appid: 20 }] };
+    details = { '10': named('Ten'), '20': named('Twenty') };
+    await run(['222']);
+    await run(['222']);
+    expect(callsTo('GetItems')).toHaveLength(1);
+    expect(callsTo('GetWishlist')).toHaveLength(1);
+    await run(['222', '333']);
+    const calls = callsTo('GetItems');
+    expect(calls).toHaveLength(2);
+    expect(idsOf(calls[1])).toEqual([20]);
   });
 });

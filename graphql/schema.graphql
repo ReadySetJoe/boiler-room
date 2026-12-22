@@ -99,6 +99,7 @@ type FriendWishlists {
   friends: [FriendWishlistStatus!]!
   games: [WishlistGame!]!
   ownedKnown: Boolean!
+  detailsIncomplete: Boolean!         # some games could not be loaded from Steam
 }
 
 type Query {
