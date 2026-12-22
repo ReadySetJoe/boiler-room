@@ -41,14 +41,6 @@ const sortOptions: SortOption[] = [
     label: 'Name - Z to A',
     sort: { field: SortField.Name, order: SortOrder.Desc },
   },
-  {
-    label: 'Price - Lowest First',
-    sort: { field: SortField.Price, order: SortOrder.Asc },
-  },
-  {
-    label: 'Price - Highest First',
-    sort: { field: SortField.Price, order: SortOrder.Desc },
-  },
 ];
 
 const Library = () => {

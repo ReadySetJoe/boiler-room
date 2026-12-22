@@ -21,7 +21,8 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    // Could log to an error reporting service here
+    // Hook for an error reporting service (e.g. Sentry).
+    console.error('Unhandled UI error:', error, errorInfo.componentStack);
   }
 
   handleRetry = () => {

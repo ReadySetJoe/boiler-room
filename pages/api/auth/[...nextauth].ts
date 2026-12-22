@@ -77,7 +77,7 @@ export const authOptions = (req: NextApiRequest): AuthOptions => ({
             },
           });
           return true;
-        } catch (error) {
+        } catch {
           return false;
         }
       }
@@ -138,7 +138,7 @@ export const authOptions = (req: NextApiRequest): AuthOptions => ({
           });
 
           return true;
-        } catch (error) {
+        } catch {
           return false;
         }
       }

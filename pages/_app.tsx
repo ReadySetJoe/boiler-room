@@ -4,6 +4,7 @@ import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
 import '../styles/globals.css';
 
+import type { Session } from 'next-auth';
 import { SessionProvider } from 'next-auth/react';
 import Head from 'next/head';
 import React from 'react';
@@ -25,7 +26,7 @@ export default function App({
   pageProps: { session, ...pageProps },
 }: {
   Component: React.ElementType;
-  pageProps: { session: any; [key: string]: any };
+  pageProps: { session?: Session | null; [key: string]: unknown };
 }) {
   return (
     <ApolloProvider client={client}>

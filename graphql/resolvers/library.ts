@@ -1,4 +1,4 @@
-import { fetchOwnedGames } from '../../lib/similar/library';
+import { fetchOwnedGames, type OwnedGame } from '../../lib/similar/library';
 import {
   QueryResolvers,
   SortField,
@@ -9,8 +9,8 @@ export const getMyLibrary: QueryResolvers['getMyLibrary'] = async (
   _parent,
   { steamId, sort }
 ) => {
-  // typed loosely: the Price sort branch reads a field not on OwnedGame (pre-existing)
-  const games: any[] = await fetchOwnedGames(steamId);
+  const games: (OwnedGame & { price?: string })[] =
+    await fetchOwnedGames(steamId);
 
   if (sort) {
     const { field, order } = sort;
@@ -29,8 +29,8 @@ export const getMyLibrary: QueryResolvers['getMyLibrary'] = async (
 
       if (field === SortField.Price) {
         return order === SortOrder.Asc
-          ? a.price.localeCompare(b.price)
-          : b.price.localeCompare(a.price);
+          ? (a.price ?? '').localeCompare(b.price ?? '')
+          : (b.price ?? '').localeCompare(a.price ?? '');
       }
 
       return 0;

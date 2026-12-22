@@ -55,7 +55,7 @@ export default function BundleDetailPage() {
       {!loading && !error && bundles.length === 0 && (
         <Box sx={{ textAlign: 'center', py: 4 }}>
           <Typography variant="h6" color="text.secondary">
-            No bundles found for "{gameName}"
+            No bundles found for &quot;{gameName}&quot;
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1 }}>
             This game may not be available in any bundles on Steam.

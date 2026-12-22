@@ -7,6 +7,7 @@ import {
 } from '../../generated/graphql';
 import { QueryResolvers } from '../../generated/resolvers-types';
 import prisma from '../../lib/prisma';
+import { cachedGet } from '../../lib/http';
 
 // Validate Steam ID format (17-digit numeric string)
 const isValidSteamId = (steamId: string): boolean => {
@@ -23,7 +24,7 @@ const sanitizeGameName = (name: string): string => {
 
 // Search for a game using Steam's suggest API to get its app ID
 const findGameAppId = async (gameName: string): Promise<string | null> => {
-  const res = await axios.get(
+  const res = await cachedGet(
     `https://store.steampowered.com/search/suggest?term=${encodeURIComponent(gameName)}&f=games&cc=US&l=english`
   );
 
@@ -55,7 +56,7 @@ const searchBundlesByGameNames = async (gameNames: string[]) => {
       if (!appId) continue;
 
       // Fetch the game's store page to find bundle links
-      const gamePageRes = await axios.get(
+      const gamePageRes = await cachedGet(
         `https://store.steampowered.com/app/${appId}/`
       );
 
@@ -80,7 +81,7 @@ const searchBundlesByGameNames = async (gameNames: string[]) => {
           if (!bundleId || seenBundleIds.has(bundleId)) continue;
           seenBundleIds.add(bundleId);
 
-          const bundleRes = await axios.get(bundleUrl);
+          const bundleRes = await cachedGet(bundleUrl);
           const dom = new JSDOM(bundleRes.data);
           const doc = dom.window.document;
 
@@ -132,7 +133,7 @@ export const getMyBundles: QueryResolvers['getMyBundles'] = async (
   }
 
   const res = await axios.get(
-    `http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${steamId}&include_appinfo=true&format=json`
+    `https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${steamId}&include_appinfo=true&format=json`
   );
 
   const gameNames = res.data.response.games.map(game => game.name);
@@ -192,7 +193,7 @@ export const getUserBundles: QueryResolvers['getUserBundles'] = async (
 
 // Helper to find bundles for a game by its app ID
 const findBundlesForAppId = async (appId: string) => {
-  const gamePageRes = await axios.get(
+  const gamePageRes = await cachedGet(
     `https://store.steampowered.com/app/${appId}/`
   );
 
@@ -215,7 +216,7 @@ const findBundlesForAppId = async (appId: string) => {
       const bundleId = bundleUrl.match(/\/bundle\/(\d+)\//)?.[1];
       if (!bundleId) continue;
 
-      const bundleRes = await axios.get(bundleUrl);
+      const bundleRes = await cachedGet(bundleUrl);
       const dom = new JSDOM(bundleRes.data);
       const doc = dom.window.document;
 
@@ -266,7 +267,7 @@ export const updateUserBundles: QueryResolvers['updateUserBundles'] = async (
     });
 
     const res = await axios.get(
-      `http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${steamId}&include_appinfo=true&format=json`
+      `https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${steamId}&include_appinfo=true&format=json`
     );
 
     const games = res.data.response.games.map(game => ({
@@ -356,7 +357,7 @@ export const updateUserBundles: QueryResolvers['updateUserBundles'] = async (
     }
 
     return userBundles;
-  } catch (error) {
+  } catch {
     return [];
   }
 };
@@ -422,7 +423,7 @@ export const updateUserGameBundle: QueryResolvers['updateUserGameBundle'] =
       }
 
       return bundle;
-    } catch (error) {
+    } catch {
       return null;
     }
   };

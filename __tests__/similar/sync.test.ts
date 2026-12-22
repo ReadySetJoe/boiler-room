@@ -8,7 +8,7 @@ import prisma from '../../lib/prisma'
 import { fetchOwnedGames } from '../../lib/similar/library'
 import { scrapeGame } from '../../lib/similar/scrape'
 import { syncBatch } from '../../lib/similar/sync'
-import { BATCH_SIZE, STALE_AFTER_DAYS, CLAIM_TTL_MS, MAX_SCRAPE_FAILURES, BATCH_TIME_BUDGET_MS } from '../../lib/similar/constants'
+import { BATCH_SIZE, STALE_AFTER_DAYS, CLAIM_TTL_MS } from '../../lib/similar/constants'
 
 type Row = { steamId: string; name: string; image: string; isGame: boolean; scrapedAt: Date | null; claimedAt: Date | null; failures: number }
 let scrapes: Map<string, Row>

@@ -162,9 +162,11 @@ const BuddiesPage = () => {
             key={f.id}
             onClick={() => {
               setShowResults(false);
-              selectedIds.includes(f.id)
-                ? setSelectedIds([...selectedIds.filter(id => id !== f.id)])
-                : setSelectedIds([...selectedIds, f.id]);
+              setSelectedIds(
+                selectedIds.includes(f.id)
+                  ? selectedIds.filter(id => id !== f.id)
+                  : [...selectedIds, f.id]
+              );
             }}
             variant={selectedIds.includes(f.id) ? 'contained' : 'outlined'}
             sx={{ m: 1, p: 1 }}

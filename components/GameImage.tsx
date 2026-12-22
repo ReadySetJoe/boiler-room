@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import Image from 'next/image';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { isOptimizableUrl } from '../lib/image-hosts';
 
 interface GameImageProps {
@@ -50,9 +50,9 @@ export default function GameImage({
   fit = 'contain',
   fallback,
 }: GameImageProps) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => setFailed(false), [src]);
+  // Track which src failed so a new src gets a fresh attempt.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc === src;
 
   if (!src || failed) {
     if (fallback !== undefined) return <>{fallback}</>;
@@ -70,7 +70,7 @@ export default function GameImage({
       {...(fill ? { fill: true, sizes } : { width, height })}
       unoptimized={!isOptimizableUrl(src)}
       style={{ objectFit: fit }}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }

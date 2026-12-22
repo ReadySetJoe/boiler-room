@@ -16,7 +16,6 @@ interface GameSearchProps {
 
 const GameSearch = ({ label = 'Search for bundles' }: GameSearchProps) => {
   const [search, setSearch] = useState('');
-  const [options, setOptions] = useState<string[]>([]);
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
 
   const [searchSteam, { data, loading }] = useLazyQuery(SearchSteamDocument, {
@@ -32,16 +31,11 @@ const GameSearch = ({ label = 'Search for bundles' }: GameSearchProps) => {
       searchSteam({
         variables: { q: search },
       });
-    } else {
-      setOptions([]);
     }
   }, [search, searchSteam]);
 
-  useEffect(() => {
-    if (data) {
-      setOptions(data.searchSteam?.map(game => game.name) ?? []);
-    }
-  }, [data]);
+  const options =
+    search.length > 3 ? (data?.searchSteam?.map(game => game.name) ?? []) : [];
 
   useEffect(() => {
     if (selectedGame) {

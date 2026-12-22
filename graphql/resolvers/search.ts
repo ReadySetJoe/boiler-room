@@ -1,10 +1,10 @@
-import axios from 'axios';
+import { cachedGet } from '../../lib/http';
 import { JSDOM } from 'jsdom';
 import { QueryResolvers } from '../../generated/resolvers-types';
 
 // Search for games in Steam store using the suggest API (better autocomplete)
 const searchGames = async (query: string) => {
-  const res = await axios.get(
+  const res = await cachedGet(
     `https://store.steampowered.com/search/suggest?term=${encodeURIComponent(query)}&f=games&cc=US&l=english`
   );
 
@@ -46,7 +46,7 @@ const searchBundlesForGame = async (gameName: string) => {
   const appId = exactMatch?.id || games[0].id;
 
   // Fetch the game's store page to find bundle links
-  const gamePageRes = await axios.get(
+  const gamePageRes = await cachedGet(
     `https://store.steampowered.com/app/${appId}/`
   );
 
@@ -68,7 +68,7 @@ const searchBundlesForGame = async (gameName: string) => {
   const bundles = [];
   for (const bundleUrl of bundleUrls.slice(0, 10)) {
     try {
-      const bundleRes = await axios.get(bundleUrl);
+      const bundleRes = await cachedGet(bundleUrl);
       const dom = new JSDOM(bundleRes.data);
       const doc = dom.window.document;
 
