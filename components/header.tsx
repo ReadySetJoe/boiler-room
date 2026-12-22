@@ -31,7 +31,7 @@ const Header = () => {
 
       <Box
         sx={{
-          display: { xs: 'none', md: 'flex' },
+          display: { xs: 'none', lg: 'flex' },
           alignItems: 'center',
           gap: 3,
           flex: 1,
@@ -59,7 +59,7 @@ const Header = () => {
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <IconButton
-          sx={{ display: { xs: 'inline-flex', md: 'none' } }}
+          sx={{ display: { xs: 'inline-flex', lg: 'none' } }}
           aria-label="Open navigation menu"
           aria-haspopup="true"
           aria-expanded={anchor ? 'true' : undefined}

@@ -34,6 +34,13 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         url: '/buddies',
         description: 'Find shared games with you and your friends',
       },
+      {
+        name: 'Wishlists',
+        navLabel: 'Wishlists',
+        url: '/wishlists',
+        description:
+          'See what your friends want, by friend or by game, to plan gifts',
+      },
     ],
   },
   {
