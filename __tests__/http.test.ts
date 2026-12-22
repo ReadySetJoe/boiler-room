@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('axios', () => ({ default: { get: vi.fn() } }));
 
 import axios from 'axios';
-import { cachedGet, clearHttpCache } from '../lib/http';
+import { cachedGet, cachedGetJson, clearHttpCache } from '../lib/http';
 
 const get = vi.mocked(axios.get);
 
@@ -32,5 +32,30 @@ describe('cachedGet', () => {
     await expect(cachedGet('https://x/3')).rejects.toThrow('429');
     get.mockResolvedValueOnce({ data: 'ok' });
     expect((await cachedGet('https://x/3')).data).toBe('ok');
+  });
+
+  it('expires entries after a custom ttl', async () => {
+    vi.useFakeTimers();
+    try {
+      get.mockResolvedValue({ data: 'a' });
+      await cachedGet('https://x/ttl', 1000);
+      vi.advanceTimersByTime(1001);
+      await cachedGet('https://x/ttl', 1000);
+      expect(get).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('cachedGetJson', () => {
+  it('parses a string body', async () => {
+    get.mockResolvedValue({ data: '{"a":1}' });
+    expect(await cachedGetJson<{ a: number }>('https://x/j1')).toEqual({ a: 1 });
+  });
+
+  it('passes through an object body', async () => {
+    get.mockResolvedValue({ data: { a: 2 } });
+    expect(await cachedGetJson<{ a: number }>('https://x/j2')).toEqual({ a: 2 });
   });
 });

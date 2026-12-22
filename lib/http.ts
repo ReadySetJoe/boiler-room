@@ -12,7 +12,8 @@ const cache = new Map<string, { expires: number; data: string }>();
 const inflight = new Map<string, Promise<string>>();
 
 export async function cachedGet(
-  url: string
+  url: string,
+  ttlMs: number = TTL_MS
 ): Promise<{ data: string }> {
   const hit = cache.get(url);
   if (hit && hit.expires > Date.now()) return { data: hit.data };
@@ -27,7 +28,7 @@ export async function cachedGet(
           const oldest = cache.keys().next().value;
           if (oldest !== undefined) cache.delete(oldest);
         }
-        cache.set(url, { expires: Date.now() + TTL_MS, data: res.data });
+        cache.set(url, { expires: Date.now() + ttlMs, data: res.data });
         return res.data;
       })
       .finally(() => inflight.delete(url));
@@ -35,6 +36,15 @@ export async function cachedGet(
   }
 
   return { data: await pending };
+}
+
+/** Like cachedGet, but returns the parsed JSON body. */
+export async function cachedGetJson<T>(
+  url: string,
+  ttlMs: number = TTL_MS
+): Promise<T> {
+  const { data } = await cachedGet(url, ttlMs);
+  return (typeof data === 'string' ? JSON.parse(data) : data) as T;
 }
 
 export function clearHttpCache() {
