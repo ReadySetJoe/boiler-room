@@ -106,8 +106,9 @@ export const getSharedGames: QueryResolvers['getSharedGames'] = async (
           game: {
             id: g.appid,
             name: g.name,
-            image: `http://media.steampowered.com/steamcommunity/public/images/apps/${g.appid}/${g.img_icon_url}.jpg`,
-            url: `http://store.steampowered.com/app/${g.appid}`,
+            // Store header art, the same family of images Recommendations uses.
+            image: `https://cdn.akamai.steamstatic.com/steam/apps/${g.appid}/header.jpg`,
+            url: `https://store.steampowered.com/app/${g.appid}`,
           },
           friends: [toFriend(steamIds[i])],
         });

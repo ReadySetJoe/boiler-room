@@ -97,6 +97,17 @@ describe('getSharedGames', () => {
   });
 });
 
+describe('getSharedGames artwork', () => {
+  it('uses store header art over HTTPS, like Recommendations', async () => {
+    const out = await run(['222']);
+    const both = out.find(s => s.game.name === 'Both');
+    expect(both.game.image).toBe(
+      'https://cdn.akamai.steamstatic.com/steam/apps/10/header.jpg'
+    );
+    expect(both.game.url).toBe('https://store.steampowered.com/app/10');
+  });
+});
+
 describe('getSharedGames authorization', () => {
   it('always includes the signed-in user and ignores a spoofed self id', async () => {
     await run(['111', '222', '222']);
