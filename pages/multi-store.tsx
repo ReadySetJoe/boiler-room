@@ -3,23 +3,24 @@ import {
   SearchMultiStoreDocument,
   GetGamePricesDocument,
 } from '../generated/graphql';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import {
   Alert,
   Autocomplete,
   Box,
-  Button,
   Card,
   CardContent,
   Chip,
-  Container,
   Skeleton,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import { ExternalLink, TrendingDown, History } from 'lucide-react';
+import GameImage from '../components/GameImage';
+import PageShell from '../components/PageShell';
+import SignInPrompt from '../components/SignInPrompt';
 
 interface GameOption {
   gameId: string;
@@ -77,17 +78,10 @@ export default function MultiStoreSearch() {
 
   if (session.status !== 'authenticated') {
     return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Multi-Store Search
-        </Typography>
-        <Typography sx={{ my: 3 }}>
-          You need to be logged in to Steam before using this feature.
-        </Typography>
-        <Button variant="contained" onClick={() => signIn('steam')}>
-          Sign in
-        </Button>
-      </Container>
+      <SignInPrompt
+        title="Multi-Store Search"
+        message="You need to be logged in to Steam before using this feature."
+      />
     );
   }
 
@@ -96,14 +90,10 @@ export default function MultiStoreSearch() {
   const lowestPriceStore = stores.length > 0 ? stores[0] : null;
 
   return (
-    <Container>
-      <Typography variant="h4" sx={{ my: 3 }}>
-        Multi-Store Search
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Search for a game and compare prices across Steam, Humble Bundle,
-        Fanatical, GOG, Epic Games Store, and more.
-      </Typography>
+    <PageShell
+      title="Multi-Store Search"
+      description="Search for a game and compare prices across Steam, Humble Bundle, Fanatical, GOG, Epic Games Store, and more."
+    >
 
       {searchError && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -129,10 +119,13 @@ export default function MultiStoreSearch() {
           <li {...props} key={option.gameId}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               {option.thumb && (
-                <img
+                <GameImage
                   src={option.thumb}
                   alt=""
-                  style={{ width: 60, height: 22, objectFit: 'cover' }}
+                  width={60}
+                  height={22}
+                  fit="cover"
+                  fallback={null}
                 />
               )}
               <Box>
@@ -170,10 +163,13 @@ export default function MultiStoreSearch() {
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 {gameResult.thumb && (
-                  <img
+                  <GameImage
                     src={gameResult.thumb}
                     alt={gameResult.title}
-                    style={{ width: 120, height: 45, objectFit: 'cover' }}
+                    width={120}
+                    height={45}
+                    fit="cover"
+                    fallback={null}
                   />
                 )}
                 <Box sx={{ flex: 1 }}>
@@ -239,13 +235,12 @@ export default function MultiStoreSearch() {
                 }}
               >
                 {store.storeIcon && (
-                  <img
+                  <GameImage
                     src={store.storeIcon}
                     alt={store.storeName}
-                    style={{ width: 32, height: 32 }}
-                    onError={e => {
-                      (e.target as HTMLImageElement).style.display = 'none';
-                    }}
+                    width={32}
+                    height={32}
+                    fallback={null}
                   />
                 )}
               </Box>
@@ -315,6 +310,6 @@ export default function MultiStoreSearch() {
             'Could not fetch prices for this game. Please try again.'}
         </Alert>
       )}
-    </Container>
+    </PageShell>
   );
 }

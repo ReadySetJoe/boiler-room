@@ -1,7 +1,10 @@
+const { REMOTE_PATTERNS } = require('./lib/image-hosts');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   turbopack: {},
+  images: { remotePatterns: REMOTE_PATTERNS },
   async redirects() {
     return [
       { source: '/twitch', destination: '/', permanent: true },

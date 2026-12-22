@@ -4,18 +4,17 @@ import {
   AvatarGroup,
   Box,
   Button,
-  Card,
-  CardContent,
-  CardMedia,
   CircularProgress,
-  Container,
   Grid,
   Stack,
   Tooltip,
   Typography,
 } from '@mui/material';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import React, { useState } from 'react';
+import GameCard from '../components/GameCard';
+import PageShell from '../components/PageShell';
+import SignInPrompt from '../components/SignInPrompt';
 import {
   GetMyFriendsDocument,
   GetSharedGamesDocument,
@@ -44,7 +43,7 @@ const groupSharedGamesByNumberOfOwners = (
   }, {});
 };
 
-interface GameCardProps {
+interface SharedGameTileProps {
   sharedGame: SharedGameItem;
   // Off for games everyone owns: listing every owner adds nothing there.
   showOwners: boolean;
@@ -66,62 +65,24 @@ const OwnersList = ({ sharedGame }: { sharedGame: SharedGameItem }) => (
   </Box>
 );
 
-const GameCard = ({ sharedGame, showOwners }: GameCardProps) => {
-  return (
-    <Tooltip
-      title={showOwners ? <OwnersList sharedGame={sharedGame} /> : ''}
-      arrow
-      placement="top"
-    >
-      <Card
-        component="a"
-        href={sharedGame.game?.url ?? '#'}
-        target="_blank"
-        rel="noreferrer"
-        sx={{
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          textDecoration: 'none',
-          transition: 'transform 0.2s, box-shadow 0.2s',
-          '&:hover': {
-            transform: 'translateY(-4px)',
-            boxShadow: 4,
-          },
-        }}
-      >
-        <CardMedia
-          component="img"
-          sx={{
-            height: 80,
-            objectFit: 'contain',
-            bgcolor: 'background.default',
-            p: 1,
-          }}
-          image={sharedGame.game?.image ?? ''}
-          alt={sharedGame.game?.name ?? 'Game'}
-        />
-        <CardContent sx={{ flexGrow: 1, p: 1.5, '&:last-child': { pb: 1.5 } }}>
-          <Typography
-            variant="body2"
-            fontWeight={500}
-            sx={{
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              lineHeight: 1.3,
-              minHeight: '2.6em',
-            }}
-          >
-            {sharedGame.game?.name}
-          </Typography>
-          {showOwners && (
+const SharedGameTile = ({ sharedGame, showOwners }: SharedGameTileProps) => (
+  <Tooltip
+    title={showOwners ? <OwnersList sharedGame={sharedGame} /> : ''}
+    arrow
+    placement="top"
+  >
+    <Box sx={{ height: '100%' }}>
+      <GameCard
+        href={sharedGame.game?.url}
+        image={sharedGame.game?.image}
+        title={sharedGame.game?.name ?? 'Game'}
+        footer={
+          showOwners && (
             <AvatarGroup
               max={4}
               sx={{
                 mt: 1,
+                justifyContent: 'flex-end',
                 '& .MuiAvatar-root': { width: 24, height: 24, fontSize: 12 },
               }}
             >
@@ -133,12 +94,12 @@ const GameCard = ({ sharedGame, showOwners }: GameCardProps) => {
                 />
               ))}
             </AvatarGroup>
-          )}
-        </CardContent>
-      </Card>
-    </Tooltip>
-  );
-};
+          )
+        }
+      />
+    </Box>
+  </Tooltip>
+);
 
 const BuddiesPage = () => {
   const session = useSession();
@@ -173,31 +134,20 @@ const BuddiesPage = () => {
 
   if (session.status !== 'authenticated') {
     return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Buddies
-        </Typography>
-        <Typography sx={{ my: 3 }}>
-          You need to be logged in to see your friends list.
-        </Typography>
-        <Button variant="contained" onClick={() => signIn('steam')}>
-          Sign in
-        </Button>
-      </Container>
+      <SignInPrompt
+        title="Buddies"
+        message="You need to be logged in to see your friends list."
+      />
     );
   }
 
   const totalSelected = selectedIds.length + 1; // +1 for the current user
 
   return (
-    <Container component="section">
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        Where we droppin?
-      </Typography>
-      <Typography sx={{ mb: 3 }}>
-        Select friends to find games you all have in common. Hover over a game
-        owned by only some of you to see who owns it.
-      </Typography>
+    <PageShell
+      title="Where we droppin?"
+      description="Select friends to find games you all have in common. Hover over a game owned by only some of you to see who owns it."
+    >
       {loading && <CircularProgress aria-label="Loading friends" />}
       <Box
         sx={{
@@ -274,7 +224,7 @@ const BuddiesPage = () => {
                         lg={2}
                         key={sharedGame.game?.id}
                       >
-                        <GameCard
+                        <SharedGameTile
                           sharedGame={sharedGame}
                           showOwners={Number(numOwners) !== totalSelected}
                         />
@@ -290,7 +240,7 @@ const BuddiesPage = () => {
           No shared games found (or their list is private)
         </Typography>
       )}
-    </Container>
+    </PageShell>
   );
 };
 

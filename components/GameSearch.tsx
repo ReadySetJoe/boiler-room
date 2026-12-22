@@ -1,10 +1,6 @@
 import { useLazyQuery } from '@apollo/client';
 import {
   Autocomplete,
-  Box,
-  Card,
-  CardContent,
-  CardMedia,
   Skeleton,
   Stack,
   TextField,
@@ -12,6 +8,7 @@ import {
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { SearchSteamDocument } from '../generated/graphql';
+import GameCard from './GameCard';
 
 interface GameSearchProps {
   label?: string;
@@ -80,49 +77,14 @@ const GameSearch = ({ label = 'Search for bundles' }: GameSearchProps) => {
           </Stack>
         ) : (
           bundlesData?.searchSteam?.map(game => (
-            <Card
+            <GameCard
               key={game.id}
-              component="a"
-              href={game.url ?? '#'}
-              target="_blank"
-              rel="noreferrer"
-              sx={{
-                display: 'flex',
-                textDecoration: 'none',
-                transition: 'background-color 0.2s',
-                '&:hover': { bgcolor: 'action.hover' },
-              }}
-            >
-              {game.image ? (
-                <CardMedia
-                  component="img"
-                  sx={{ width: 120, objectFit: 'contain' }}
-                  image={game.image}
-                  alt={game.name}
-                />
-              ) : (
-                <Box
-                  sx={{
-                    width: 120,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    bgcolor: 'action.hover',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Typography variant="caption" color="text.secondary">
-                    No image
-                  </Typography>
-                </Box>
-              )}
-              <CardContent>
-                <Typography variant="subtitle1">{game.name}</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {game.price}
-                </Typography>
-              </CardContent>
-            </Card>
+              variant="row"
+              href={game.url}
+              image={game.image}
+              title={game.name}
+              subtitle={game.price}
+            />
           ))
         )}
       </Stack>

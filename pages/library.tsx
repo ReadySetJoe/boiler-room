@@ -1,8 +1,7 @@
 import { useQuery } from '@apollo/client';
 import {
-  Avatar,
+  Box,
   Button,
-  Container,
   FormControl,
   Grid,
   MenuItem,
@@ -12,8 +11,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { useState } from 'react';
+import GameImage from '../components/GameImage';
+import PageShell from '../components/PageShell';
+import SignInPrompt from '../components/SignInPrompt';
 import { GetMyLibraryDocument, SortField } from '../generated/graphql';
 import { SortOrder } from '../generated/resolvers-types';
 
@@ -65,17 +67,10 @@ const Library = () => {
 
   if (session.status !== 'authenticated') {
     return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Library
-        </Typography>
-        <Typography sx={{ my: 3 }}>
-          You need to be logged in to see your library.
-        </Typography>
-        <Button variant="contained" onClick={() => signIn('steam')}>
-          Sign in
-        </Button>
-      </Container>
+      <SignInPrompt
+        title="Library"
+        message="You need to be logged in to see your library."
+      />
     );
   }
 
@@ -88,25 +83,20 @@ const Library = () => {
   }
 
   return (
-    <Container component="section">
-      <Stack spacing={2}>
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={2}
-          sx={{ pb: 2 }}
-        >
-          <Typography variant="h4" sx={{ paddingRight: 4 }}>
-            Library
-          </Typography>
+    <PageShell
+      title="Library"
+      description="Pick a game to see the bundles it's in."
+      actions={
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField
             label="Search"
+            size="small"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            fullWidth
-            sx={{ maxWidth: { sm: 300 } }}
-            aria-label="Search games in library"
+            sx={{ minWidth: { sm: 220 } }}
+            inputProps={{ 'aria-label': 'Search games in library' }}
           />
-          <FormControl sx={{ minWidth: { xs: '100%', sm: 220 } }}>
+          <FormControl size="small" sx={{ minWidth: { sm: 220 } }}>
             <Select
               value={sortOption.label}
               onChange={e => {
@@ -117,7 +107,7 @@ const Library = () => {
                   setSortOption(selectedOption);
                 }
               }}
-              aria-label="Sort games"
+              inputProps={{ 'aria-label': 'Sort games' }}
             >
               {sortOptions.map(option => (
                 <MenuItem key={option.label} value={option.label}>
@@ -127,53 +117,58 @@ const Library = () => {
             </Select>
           </FormControl>
         </Stack>
-        {loading ? (
-          <Grid container spacing={1}>
-            {[1, 2, 3, 4, 5, 6].map(i => (
-              <Grid item xs={12} sm={6} md={4} key={i}>
-                <Skeleton variant="rectangular" height={50} />
-              </Grid>
-            ))}
-          </Grid>
-        ) : (
-          <Grid container spacing={1}>
-            {games?.map(game => (
-              <Grid item xs={12} sm={6} md={4} key={game.id}>
-                <Button
-                  href={`/bundles/${encodeURIComponent(game.name)}`}
-                  sx={{
-                    width: '100%',
-                    justifyContent: 'flex-start',
-                    textTransform: 'none',
-                  }}
+      }
+    >
+      {loading ? (
+        <Grid container spacing={1}>
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <Grid item xs={12} sm={6} md={4} key={i}>
+              <Skeleton variant="rectangular" height={50} />
+            </Grid>
+          ))}
+        </Grid>
+      ) : (
+        <Grid container spacing={1}>
+          {games?.map(game => (
+            <Grid item xs={12} sm={6} md={4} key={game.id}>
+              <Button
+                href={`/bundles/${encodeURIComponent(game.name)}`}
+                sx={{ width: '100%', justifyContent: 'flex-start' }}
+              >
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  spacing={2}
+                  sx={{ minWidth: 0 }}
                 >
-                  <Stack direction="row" alignItems="center" spacing={2}>
-                    <Avatar
+                  <Box
+                    sx={{
+                      position: 'relative',
+                      width: 30,
+                      height: 30,
+                      flexShrink: 0,
+                      borderRadius: 0.5,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <GameImage
                       src={game.image}
-                      alt={game.name}
-                      sx={{ width: 30, height: 30 }}
-                      variant="rounded"
+                      alt=""
+                      fill
+                      sizes="30px"
+                      fit="cover"
                     />
-                    <Typography
-                      variant="body1"
-                      sx={
-                        {
-                          // overflow: 'hidden',
-                          // textOverflow: 'ellipsis',
-                          // whiteSpace: 'nowrap',
-                        }
-                      }
-                    >
-                      {game.name}
-                    </Typography>
-                  </Stack>
-                </Button>
-              </Grid>
-            ))}
-          </Grid>
-        )}
-      </Stack>
-    </Container>
+                  </Box>
+                  <Typography variant="body1" noWrap>
+                    {game.name}
+                  </Typography>
+                </Stack>
+              </Button>
+            </Grid>
+          ))}
+        </Grid>
+      )}
+    </PageShell>
   );
 };
 

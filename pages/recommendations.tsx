@@ -3,19 +3,18 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
-  CardMedia,
   CircularProgress,
-  Container,
   Grid,
   LinearProgress,
   Stack,
   Tooltip,
   Typography,
 } from '@mui/material';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import GameCard from '../components/GameCard';
+import PageShell from '../components/PageShell';
+import SignInPrompt from '../components/SignInPrompt';
 import {
   GetRecommendationsDocument,
   GetRecommendationsQuery,
@@ -170,58 +169,12 @@ const Reasons = ({ because }: { because: Recommendation['because'] }) => {
 };
 
 const RecommendationCard = ({ rec }: { rec: Recommendation }) => (
-  <Card
-    component="a"
+  <GameCard
     href={rec.url}
-    target="_blank"
-    rel="noreferrer"
-    sx={{
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-      textDecoration: 'none',
-      transition: 'transform 0.2s, box-shadow 0.2s',
-      '&:hover': { transform: 'translateY(-4px)', boxShadow: 4 },
-    }}
-  >
-    <CardMedia
-      component="img"
-      sx={{
-        height: 80,
-        objectFit: 'contain',
-        bgcolor: 'background.default',
-        p: 1,
-      }}
-      image={rec.image ?? ''}
-      alt={rec.name}
-    />
-    <CardContent
-      sx={{
-        flexGrow: 1,
-        p: 1.5,
-        display: 'flex',
-        flexDirection: 'column',
-        '&:last-child': { pb: 1.5 },
-      }}
-    >
-      <Typography
-        variant="body2"
-        fontWeight={500}
-        sx={{
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          lineHeight: 1.3,
-          minHeight: '2.6em',
-        }}
-      >
-        {rec.name}
-      </Typography>
-      <Reasons because={rec.because} />
-    </CardContent>
-  </Card>
+    image={rec.image}
+    title={rec.name}
+    footer={<Reasons because={rec.because} />}
+  />
 );
 
 const RecommendationsPage = () => {
@@ -253,17 +206,10 @@ const RecommendationsPage = () => {
 
   if (!authenticated) {
     return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Recommendations
-        </Typography>
-        <Typography sx={{ my: 3 }}>
-          You need to be logged in to see game recommendations.
-        </Typography>
-        <Button variant="contained" onClick={() => signIn('steam')}>
-          Sign in
-        </Button>
-      </Container>
+      <SignInPrompt
+        title="Recommendations"
+        message="You need to be logged in to see game recommendations."
+      />
     );
   }
 
@@ -272,20 +218,25 @@ const RecommendationsPage = () => {
     sync.total > 0 ? Math.min(100, (sync.scanned / sync.total) * 100) : 0;
 
   return (
-    <Container component="section">
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        Recommendations
-      </Typography>
-      <Typography sx={{ mb: 1 }}>
-        Games similar to the ones in your library.
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Every Steam store page has a &quot;More like this&quot; list. For each
-        game you&apos;ve played for at least {MIN_PLAYTIME_HOURS} hours, we
-        collect those suggestions and rank the ones you don&apos;t own. Games
-        you play more count for more, so a favorite you&apos;ve sunk 100 hours
-        into outweighs a few you barely touched. Hover &quot;Because you
-        own&quot; on a card to see which of your games led to it.</Typography>
+    <PageShell
+      title="Recommendations"
+      description={
+        <>
+          <Typography sx={{ mb: 1 }}>
+            Games similar to the ones in your library.
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Every Steam store page has a &quot;More like this&quot; list. For
+            each game you&apos;ve played for at least {MIN_PLAYTIME_HOURS}{' '}
+            hours, we collect those suggestions and rank the ones you don&apos;t
+            own. Games you play more count for more, so a favorite you&apos;ve
+            sunk 100 hours into outweighs a few you barely touched. Hover
+            &quot;Because you own&quot; on a card to see which of your games led
+            to it.
+          </Typography>
+        </>
+      }
+    >
       {statusLoading && <CircularProgress aria-label="Loading status" />}
       <Stack spacing={2} sx={{ mb: 3 }}>
         {sync.running && (
@@ -350,7 +301,7 @@ const RecommendationsPage = () => {
             No recommendations yet. Try re-syncing after adding more games.
           </Typography>
         )}
-    </Container>
+    </PageShell>
   );
 };
 

@@ -6,17 +6,12 @@ import {
   GetMyLibraryDocument,
   UpdateUserGameBundleDocument,
 } from '../generated/graphql';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { useState } from 'react';
 import {
   Box,
   Button,
-  Card,
-  CardContent,
-  CardMedia,
-  Container,
   FormControl,
-  Grid,
   LinearProgress,
   MenuItem,
   Select,
@@ -24,6 +19,9 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import GameCard from '../components/GameCard';
+import PageShell from '../components/PageShell';
+import SignInPrompt from '../components/SignInPrompt';
 
 export default function Bundles() {
   const session = useSession();
@@ -96,74 +94,63 @@ export default function Bundles() {
 
   if (session.status !== 'authenticated') {
     return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Scan Library
-        </Typography>
-        <Typography sx={{ my: 3 }}>
-          You need to be logged in to Steam before we can scan your library.
-        </Typography>
-        <Button variant="contained" onClick={() => signIn('steam')}>
-          Sign in
-        </Button>
-      </Container>
+      <SignInPrompt
+        title="Scan Library"
+        message="You need to be logged in to Steam before we can scan your library."
+      />
     );
   }
 
   return (
-    <>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        sx={{ mb: 3 }}
-        alignItems="center"
-        justifyContent="space-between"
-      >
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Scan Library
-        </Typography>
-        <Button
-          onClick={handleRefreshBundles}
-          disabled={isRefreshing}
-          variant="contained"
-          aria-label="Refresh bundles from Steam"
-        >
-          {isRefreshing ? 'Refreshing...' : 'Refresh Bundles'}
-        </Button>
-
-        <FormControl size="small" sx={{ minWidth: 200 }}>
-          <Select
-            onChange={handleSortChange}
-            value={`${sortField}-${sortOrder}`}
+    <PageShell
+      title="Scan Library"
+      description="Check every game you own for available bundles in one go."
+      actions={
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <FormControl size="small" sx={{ minWidth: 200 }}>
+            <Select
+              onChange={handleSortChange}
+              value={`${sortField}-${sortOrder}`}
+              disabled={isRefreshing}
+              inputProps={{ 'aria-label': 'Sort bundles' }}
+            >
+              <MenuItem value={`${BundleSortField.Name}-${SortOrder.Asc}`}>
+                Name (A-Z)
+              </MenuItem>
+              <MenuItem value={`${BundleSortField.Name}-${SortOrder.Desc}`}>
+                Name (Z-A)
+              </MenuItem>
+              <MenuItem value={`${BundleSortField.Price}-${SortOrder.Asc}`}>
+                Price (Low to High)
+              </MenuItem>
+              <MenuItem value={`${BundleSortField.Price}-${SortOrder.Desc}`}>
+                Price (High to Low)
+              </MenuItem>
+              <MenuItem
+                value={`${BundleSortField.Discount}-${SortOrder.Desc}`}
+              >
+                Discount (High to Low)
+              </MenuItem>
+              <MenuItem value={`${BundleSortField.Discount}-${SortOrder.Asc}`}>
+                Discount (Low to High)
+              </MenuItem>
+            </Select>
+          </FormControl>
+          <Button
+            onClick={handleRefreshBundles}
             disabled={isRefreshing}
-            aria-label="Sort bundles"
+            variant="contained"
+            aria-label="Scan your library for bundles"
           >
-            <MenuItem value={`${BundleSortField.Name}-${SortOrder.Asc}`}>
-              Name (A-Z)
-            </MenuItem>
-            <MenuItem value={`${BundleSortField.Name}-${SortOrder.Desc}`}>
-              Name (Z-A)
-            </MenuItem>
-            <MenuItem value={`${BundleSortField.Price}-${SortOrder.Asc}`}>
-              Price (Low to High)
-            </MenuItem>
-            <MenuItem value={`${BundleSortField.Price}-${SortOrder.Desc}`}>
-              Price (High to Low)
-            </MenuItem>
-            <MenuItem value={`${BundleSortField.Discount}-${SortOrder.Desc}`}>
-              Discount (High to Low)
-            </MenuItem>
-            <MenuItem value={`${BundleSortField.Discount}-${SortOrder.Asc}`}>
-              Discount (Low to High)
-            </MenuItem>
-          </Select>
-        </FormControl>
-      </Stack>
-
+            {isRefreshing ? 'Scanning...' : 'Scan Library'}
+          </Button>
+        </Stack>
+      }
+    >
       {isRefreshing && (
         <Box sx={{ textAlign: 'center', mb: 3 }}>
           <Typography sx={{ mb: 1 }}>
-            Refreshed {processedGames} out of {totalGames} games...
+            Scanned {processedGames} out of {totalGames} games...
           </Typography>
           <LinearProgress
             variant="determinate"
@@ -181,60 +168,20 @@ export default function Bundles() {
         </Stack>
       )}
 
-      <Grid container spacing={2}>
+      <Stack spacing={2}>
         {!isRefreshing &&
           data?.getUserBundles.map(bundle => (
-            <Grid item xs={12} key={bundle.id}>
-              <Card
-                component="a"
-                href={bundle.url}
-                target="_blank"
-                rel="noreferrer"
-                sx={{
-                  display: 'flex',
-                  textDecoration: 'none',
-                  transition: 'background-color 0.2s',
-                  '&:hover': { bgcolor: 'action.hover' },
-                }}
-              >
-                {bundle.image ? (
-                  <CardMedia
-                    component="img"
-                    image={bundle.image}
-                    alt={bundle.name}
-                    sx={{ width: '30%', objectFit: 'contain' }}
-                  />
-                ) : (
-                  <Box
-                    sx={{
-                      width: '30%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      bgcolor: 'action.hover',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Typography variant="caption" color="text.secondary">
-                      No image
-                    </Typography>
-                  </Box>
-                )}
-                <CardContent>
-                  <Typography variant="subtitle1" fontWeight={500}>
-                    {bundle.name}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {bundle.price}
-                  </Typography>
-                  <Typography variant="body2" color="success.main">
-                    {bundle.discount}
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
+            <GameCard
+              key={bundle.id}
+              variant="row"
+              href={bundle.url}
+              image={bundle.image}
+              title={bundle.name}
+              subtitle={bundle.price}
+              highlight={bundle.discount}
+            />
           ))}
-      </Grid>
-    </>
+      </Stack>
+    </PageShell>
   );
 }

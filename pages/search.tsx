@@ -1,15 +1,13 @@
-import { Container, Stack, Typography } from '@mui/material';
 import GameSearch from '../components/GameSearch';
+import PageShell from '../components/PageShell';
 
-const SearchPage = () => {
-  return (
-    <Container>
-      <Stack spacing={3}>
-        <Typography variant="h4">Search for Bundles</Typography>
-        <GameSearch label="Search for a game" />
-      </Stack>
-    </Container>
-  );
-};
+const SearchPage = () => (
+  <PageShell
+    title="Search for Bundles"
+    description="Find every Steam bundle that includes a game."
+  >
+    <GameSearch label="Search for a game" />
+  </PageShell>
+);
 
 export default SearchPage;
