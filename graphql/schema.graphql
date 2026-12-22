@@ -77,16 +77,16 @@ type MultiStoreResult {
 
 type Query {
   getBundlesByGameName(name: String!): [SteamBundle]
-  getMyBundles(steamId: String!, sort: SortOptions): [SteamBundle]
-  getMyLibrary(steamId: String!, sort: SortOptions): [SteamGame]
-  getMyFriends(steamId: String!): [SteamFriend]
-  getSharedGames(steamIds: [String!]!): [SharedGame]
-  getUserBundles(steamId: String!, sort: BundleSortOptions): [SteamBundle]
+  getMyBundles(sort: SortOptions): [SteamBundle]
+  getMyLibrary(sort: SortOptions): [SteamGame]
+  getMyFriends: [SteamFriend]
+  getSharedGames(friendIds: [String!]!): [SharedGame]
+  getUserBundles(sort: BundleSortOptions): [SteamBundle]
   searchSteam(q: String!, bundlesOnly: Boolean): [SteamGame]
   searchMultiStore(q: String!): [MultiStoreResult]
   getGamePrices(gameId: String!): MultiStoreResult
-  updateUserBundles(steamId: String!): [SteamBundle]
-  updateUserGameBundle(steamId: String!, gameName: String!): SteamBundle
+  updateUserBundles: [SteamBundle]
+  updateUserGameBundle(gameName: String!): SteamBundle
   getRecommendations: [Recommendation!]!
   getSimilarStatus: SimilarStatus!
 }

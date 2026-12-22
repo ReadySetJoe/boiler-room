@@ -1,11 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('axios', () => ({ default: { get: vi.fn() } }));
+vi.mock('../../lib/auth', () => ({
+  requireUser: vi.fn(),
+  forbidden: (message: string) => new Error(message),
+}));
 
 import axios from 'axios';
+import { requireUser } from '../../lib/auth';
 import { getSharedGames } from '../../graphql/resolvers/friend';
 
 const get = vi.mocked(axios.get);
+const me = vi.mocked(requireUser);
 
 const libraries: Record<
   string,
@@ -23,12 +29,23 @@ const players = [
   { steamid: '222', personaname: 'Buddy', avatar: 'avatar-buddy.jpg' },
 ];
 
-const run = (steamIds: string[]) =>
-  (getSharedGames as any)({}, { steamIds }, {}, {}) as Promise<any[]>;
+// '111' is the signed-in user; '222' is their only Steam friend.
+const run = (friendIds: string[]) =>
+  (getSharedGames as any)({}, { friendIds }, {}, {}) as Promise<any[]>;
+
+const libraryRequests = () =>
+  get.mock.calls
+    .map(([u]) => String(u))
+    .filter(u => u.includes('GetOwnedGames'))
+    .map(u => new URL(u).searchParams.get('steamid'));
 
 beforeEach(() => {
   get.mockReset();
+  me.mockReset().mockResolvedValue({ id: 'u1', steamId: '111' } as any);
   get.mockImplementation(async (url: string) => {
+    if (url.includes('GetFriendList')) {
+      return { data: { friendslist: { friends: [{ steamid: '222' }] } } };
+    }
     if (url.includes('GetOwnedGames')) {
       const id = new URL(url).searchParams.get('steamid')!;
       return { data: { response: { games: libraries[id] } } };
@@ -42,7 +59,7 @@ beforeEach(() => {
 
 describe('getSharedGames', () => {
   it('returns each owning friend with their name and avatar', async () => {
-    const out = await run(['111', '222']);
+    const out = await run(['222']);
     const both = out.find(s => s.game.name === 'Both');
     expect(both.friends).toEqual([
       { id: '111', name: 'Me', avatar: 'avatar-me.jpg' },
@@ -55,7 +72,7 @@ describe('getSharedGames', () => {
   });
 
   it('asks Steam for all player summaries in one request', async () => {
-    await run(['111', '222']);
+    await run(['222']);
     const summaryCalls = get.mock.calls.filter(([u]) =>
       String(u).includes('GetPlayerSummaries')
     );
@@ -65,14 +82,41 @@ describe('getSharedGames', () => {
 
   it('still returns the friend (name and avatar null) when Steam has no summary for them', async () => {
     get.mockImplementation(async (url: string) => {
+      if (url.includes('GetFriendList')) {
+        return { data: { friendslist: { friends: [{ steamid: '222' }] } } };
+      }
       if (url.includes('GetOwnedGames')) {
         const id = new URL(url).searchParams.get('steamid')!;
         return { data: { response: { games: libraries[id] } } };
       }
       return { data: { response: { players: [players[0]] } } };
     });
-    const out = await run(['111', '222']);
+    const out = await run(['222']);
     const both = out.find(s => s.game.name === 'Both');
     expect(both.friends[1]).toEqual({ id: '222', name: null, avatar: null });
+  });
+});
+
+describe('getSharedGames authorization', () => {
+  it('always includes the signed-in user and ignores a spoofed self id', async () => {
+    await run(['111', '222', '222']);
+    expect(libraryRequests().sort()).toEqual(['111', '222']);
+  });
+
+  it("refuses ids that are not the user's Steam friends, without fetching them", async () => {
+    await expect(run(['222', '999'])).rejects.toThrow(/friends/i);
+    expect(libraryRequests()).toEqual([]);
+  });
+
+  it('caps how many friends can be compared at once', async () => {
+    const many = Array.from({ length: 21 }, (_, i) => String(1000 + i));
+    await expect(run(many)).rejects.toThrow(/at most 20/i);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('does no Steam lookups when signed out', async () => {
+    me.mockRejectedValue(new Error('UNAUTHENTICATED'));
+    await expect(run(['222'])).rejects.toThrow('UNAUTHENTICATED');
+    expect(get).not.toHaveBeenCalled();
   });
 });

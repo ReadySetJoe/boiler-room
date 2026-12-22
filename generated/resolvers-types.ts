@@ -78,29 +78,21 @@ export type QueryGetGamePricesArgs = {
 
 export type QueryGetMyBundlesArgs = {
   sort?: InputMaybe<SortOptions>;
-  steamId: Scalars['String']['input'];
-};
-
-
-export type QueryGetMyFriendsArgs = {
-  steamId: Scalars['String']['input'];
 };
 
 
 export type QueryGetMyLibraryArgs = {
   sort?: InputMaybe<SortOptions>;
-  steamId: Scalars['String']['input'];
 };
 
 
 export type QueryGetSharedGamesArgs = {
-  steamIds: Array<Scalars['String']['input']>;
+  friendIds: Array<Scalars['String']['input']>;
 };
 
 
 export type QueryGetUserBundlesArgs = {
   sort?: InputMaybe<BundleSortOptions>;
-  steamId: Scalars['String']['input'];
 };
 
 
@@ -115,14 +107,8 @@ export type QuerySearchSteamArgs = {
 };
 
 
-export type QueryUpdateUserBundlesArgs = {
-  steamId: Scalars['String']['input'];
-};
-
-
 export type QueryUpdateUserGameBundleArgs = {
   gameName: Scalars['String']['input'];
-  steamId: Scalars['String']['input'];
 };
 
 export type Recommendation = {
@@ -350,17 +336,17 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
 export type QueryResolvers<ContextType = any, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
   getBundlesByGameName?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryGetBundlesByGameNameArgs, 'name'>>;
   getGamePrices?: Resolver<Maybe<ResolversTypes['MultiStoreResult']>, ParentType, ContextType, RequireFields<QueryGetGamePricesArgs, 'gameId'>>;
-  getMyBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryGetMyBundlesArgs, 'steamId'>>;
-  getMyFriends?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamFriend']>>>, ParentType, ContextType, RequireFields<QueryGetMyFriendsArgs, 'steamId'>>;
-  getMyLibrary?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamGame']>>>, ParentType, ContextType, RequireFields<QueryGetMyLibraryArgs, 'steamId'>>;
+  getMyBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, Partial<QueryGetMyBundlesArgs>>;
+  getMyFriends?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamFriend']>>>, ParentType, ContextType>;
+  getMyLibrary?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamGame']>>>, ParentType, ContextType, Partial<QueryGetMyLibraryArgs>>;
   getRecommendations?: Resolver<Array<ResolversTypes['Recommendation']>, ParentType, ContextType>;
-  getSharedGames?: Resolver<Maybe<Array<Maybe<ResolversTypes['SharedGame']>>>, ParentType, ContextType, RequireFields<QueryGetSharedGamesArgs, 'steamIds'>>;
+  getSharedGames?: Resolver<Maybe<Array<Maybe<ResolversTypes['SharedGame']>>>, ParentType, ContextType, RequireFields<QueryGetSharedGamesArgs, 'friendIds'>>;
   getSimilarStatus?: Resolver<ResolversTypes['SimilarStatus'], ParentType, ContextType>;
-  getUserBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryGetUserBundlesArgs, 'steamId'>>;
+  getUserBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, Partial<QueryGetUserBundlesArgs>>;
   searchMultiStore?: Resolver<Maybe<Array<Maybe<ResolversTypes['MultiStoreResult']>>>, ParentType, ContextType, RequireFields<QuerySearchMultiStoreArgs, 'q'>>;
   searchSteam?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamGame']>>>, ParentType, ContextType, RequireFields<QuerySearchSteamArgs, 'q'>>;
-  updateUserBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType, RequireFields<QueryUpdateUserBundlesArgs, 'steamId'>>;
-  updateUserGameBundle?: Resolver<Maybe<ResolversTypes['SteamBundle']>, ParentType, ContextType, RequireFields<QueryUpdateUserGameBundleArgs, 'gameName' | 'steamId'>>;
+  updateUserBundles?: Resolver<Maybe<Array<Maybe<ResolversTypes['SteamBundle']>>>, ParentType, ContextType>;
+  updateUserGameBundle?: Resolver<Maybe<ResolversTypes['SteamBundle']>, ParentType, ContextType, RequireFields<QueryUpdateUserGameBundleArgs, 'gameName'>>;
 }>;
 
 export type RecommendationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Recommendation'] = ResolversParentTypes['Recommendation']> = ResolversObject<{

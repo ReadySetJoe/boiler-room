@@ -1,5 +1,5 @@
-query GetMyBundles($steamId: String!, $sort: SortOptions) {
-  getMyBundles(steamId: $steamId, sort: $sort) {
+query GetMyBundles($sort: SortOptions) {
+  getMyBundles(sort: $sort) {
     id
     name
     image

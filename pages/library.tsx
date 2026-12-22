@@ -52,7 +52,6 @@ const Library = () => {
   const { data, loading } = useQuery(GetMyLibraryDocument, {
     skip: session.status !== 'authenticated',
     variables: {
-      steamId: session.data?.user.steamId,
       sort: sortOption.sort,
     },
   });

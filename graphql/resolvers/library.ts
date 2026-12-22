@@ -1,3 +1,4 @@
+import { requireUser, type GraphQLContext } from '../../lib/auth';
 import { fetchOwnedGames, type OwnedGame } from '../../lib/similar/library';
 import {
   QueryResolvers,
@@ -7,8 +8,11 @@ import {
 
 export const getMyLibrary: QueryResolvers['getMyLibrary'] = async (
   _parent,
-  { steamId, sort }
+  { sort },
+  context
 ) => {
+  const { steamId } = await requireUser(context as GraphQLContext);
+
   const games: (OwnedGame & { price?: string })[] =
     await fetchOwnedGames(steamId);
 

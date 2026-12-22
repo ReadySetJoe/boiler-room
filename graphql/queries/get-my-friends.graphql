@@ -1,5 +1,5 @@
-query GetMyFriends($steamId: String!) {
-  getMyFriends(steamId: $steamId) {
+query GetMyFriends {
+  getMyFriends {
     id
     name
     avatar

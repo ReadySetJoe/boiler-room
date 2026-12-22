@@ -1,5 +1,10 @@
 import axios from 'axios';
 import { QueryResolvers } from '../../generated/resolvers-types';
+import {
+  forbidden,
+  requireUser,
+  type GraphQLContext,
+} from '../../lib/auth';
 
 type SteamResponseFriend = {
   steamid: string;
@@ -7,19 +12,27 @@ type SteamResponseFriend = {
   friend_since: number;
 };
 
+const MAX_FRIENDS_PER_QUERY = 20;
+
+async function fetchFriendIds(steamId: string): Promise<string[]> {
+  const res = await axios.get(
+    `https://api.steampowered.com/ISteamUser/GetFriendList/v0001/?relationship=friend&key=${process.env.STEAM_API_KEY}&steamid=${steamId}&format=json`
+  );
+  const friends: SteamResponseFriend[] = res.data.friendslist?.friends ?? [];
+  return friends.map(f => f.steamid);
+}
+
 export const getMyFriends: QueryResolvers['getMyFriends'] = async (
   _parent,
-  { steamId }
+  _args,
+  context
 ) => {
-  const res = await axios.get(
-    `http://api.steampowered.com/ISteamUser/GetFriendList/v0001/?relationship=friend&key=${process.env.STEAM_API_KEY}&steamid=${steamId}&include_appinfo=true&format=json`
-  );
-
-  const friends: SteamResponseFriend[] = res.data.friendslist.friends;
-  const friendIds = friends.map(f => f.steamid);
+  const { steamId } = await requireUser(context as GraphQLContext);
+  const friendIds = await fetchFriendIds(steamId);
+  if (friendIds.length === 0) return [];
 
   const friendSummariesResponse = await axios.get(
-    `http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${process.env.STEAM_API_KEY}&steamids=${friendIds}`
+    `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${process.env.STEAM_API_KEY}&steamids=${friendIds}`
   );
 
   const output = friendSummariesResponse.data.response.players
@@ -35,20 +48,37 @@ export const getMyFriends: QueryResolvers['getMyFriends'] = async (
 
 export const getSharedGames: QueryResolvers['getSharedGames'] = async (
   _parent,
-  { steamIds }
+  { friendIds },
+  context
 ) => {
+  const { steamId } = await requireUser(context as GraphQLContext);
+
+  // Only the signed-in user's own library plus their actual friends'. Without
+  // this, the endpoint is an open lookup of any Steam account's games.
+  const requested = [...new Set(friendIds)].filter(id => id !== steamId);
+  if (requested.length > MAX_FRIENDS_PER_QUERY) {
+    throw forbidden(`Select at most ${MAX_FRIENDS_PER_QUERY} friends`);
+  }
+  if (requested.length > 0) {
+    const myFriends = new Set(await fetchFriendIds(steamId));
+    if (!requested.every(id => myFriends.has(id))) {
+      throw forbidden('You can only compare games with your Steam friends');
+    }
+  }
+  const steamIds = [steamId, ...requested];
+
   const [friendsGamesLists, playerSummaries] = await Promise.all([
     Promise.all(
       steamIds.map(async id => {
         const res = await axios.get(
-          `http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${id}&include_appinfo=true&format=json`
+          `https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${id}&include_appinfo=true&format=json`
         );
 
         return res.data.response.games;
       })
     ),
     axios.get(
-      `http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${process.env.STEAM_API_KEY}&steamids=${steamIds.join(',')}`
+      `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${process.env.STEAM_API_KEY}&steamids=${steamIds.join(',')}`
     ),
   ]);
 

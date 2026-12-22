@@ -1,5 +1,5 @@
-query UpdateUserGameBundle($steamId: String!, $gameName: String!) {
-  updateUserGameBundle(steamId: $steamId, gameName: $gameName) {
+query UpdateUserGameBundle($gameName: String!) {
+  updateUserGameBundle(gameName: $gameName) {
     id
   }
 }

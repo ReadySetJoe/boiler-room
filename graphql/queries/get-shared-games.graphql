@@ -1,5 +1,5 @@
-query GetSharedGames($steamIds: [String!]!) {
-  getSharedGames(steamIds: $steamIds) {
+query GetSharedGames($friendIds: [String!]!) {
+  getSharedGames(friendIds: $friendIds) {
     game {
       id
       name

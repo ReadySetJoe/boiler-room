@@ -37,7 +37,6 @@ export default function Bundles() {
   const { data, refetch, loading } = useQuery(GetUserBundlesDocument, {
     skip: session.status !== 'authenticated',
     variables: {
-      steamId: session?.data?.user.steamId,
       sort: {
         field: sortField,
         order: sortOrder,
@@ -57,9 +56,7 @@ export default function Bundles() {
     setIsRefreshing(true);
     setProcessedGames(0);
 
-    const library = await getMyLibrary({
-      variables: { steamId: session?.data?.user.steamId },
-    });
+    const library = await getMyLibrary();
 
     const games = library.data.getMyLibrary;
     setTotalGames(games.length);
@@ -69,7 +66,6 @@ export default function Bundles() {
         games.map(async game => {
           await updateUserGameBundle({
             variables: {
-              steamId: session?.data?.user.steamId,
               gameName: game.name,
             },
           });
@@ -80,7 +76,6 @@ export default function Bundles() {
       for (const game of games) {
         await updateUserGameBundle({
           variables: {
-            steamId: session?.data?.user.steamId,
             gameName: game.name,
           },
         });
@@ -126,9 +121,7 @@ export default function Bundles() {
               <MenuItem value={`${BundleSortField.Price}-${SortOrder.Desc}`}>
                 Price (High to Low)
               </MenuItem>
-              <MenuItem
-                value={`${BundleSortField.Discount}-${SortOrder.Desc}`}
-              >
+              <MenuItem value={`${BundleSortField.Discount}-${SortOrder.Desc}`}>
                 Discount (High to Low)
               </MenuItem>
               <MenuItem value={`${BundleSortField.Discount}-${SortOrder.Asc}`}>

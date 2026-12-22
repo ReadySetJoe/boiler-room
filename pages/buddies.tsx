@@ -103,15 +103,11 @@ const SharedGameTile = ({ sharedGame, showOwners }: SharedGameTileProps) => (
 
 const BuddiesPage = () => {
   const session = useSession();
-  const steamId = session?.data?.user.steamId;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showResults, setShowResults] = useState(false);
 
   const { data, loading } = useQuery(GetMyFriendsDocument, {
     skip: session.status !== 'authenticated',
-    variables: {
-      steamId,
-    },
   });
   const friends = data?.getMyFriends ?? [];
 
@@ -126,7 +122,7 @@ const BuddiesPage = () => {
   const onClick = async () => {
     getSharedGames({
       variables: {
-        steamIds: [...selectedIds, steamId],
+        friendIds: selectedIds,
       },
     });
     setShowResults(true);

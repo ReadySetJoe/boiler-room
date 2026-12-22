@@ -1,5 +1,5 @@
-query UpdateUserBundles($steamId: String!) {
-  updateUserBundles(steamId: $steamId) {
+query UpdateUserBundles {
+  updateUserBundles {
     id
     name
     image

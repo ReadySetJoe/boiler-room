@@ -6,13 +6,9 @@ import {
   SteamBundle,
 } from '../../generated/graphql';
 import { QueryResolvers } from '../../generated/resolvers-types';
+import { requireUser, type GraphQLContext } from '../../lib/auth';
 import prisma from '../../lib/prisma';
 import { cachedGet } from '../../lib/http';
-
-// Validate Steam ID format (17-digit numeric string)
-const isValidSteamId = (steamId: string): boolean => {
-  return /^\d{17}$/.test(steamId);
-};
 
 // Sanitize game name for URL usage - remove potentially dangerous characters
 const sanitizeGameName = (name: string): string => {
@@ -126,11 +122,10 @@ export const getBundlesByGameName: QueryResolvers['getBundlesByGameName'] =
 
 export const getMyBundles: QueryResolvers['getMyBundles'] = async (
   _parent,
-  { steamId }
+  _args,
+  context
 ) => {
-  if (!isValidSteamId(steamId)) {
-    return [];
-  }
+  const { steamId } = await requireUser(context as GraphQLContext);
 
   const res = await axios.get(
     `https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${steamId}&include_appinfo=true&format=json`
@@ -142,14 +137,13 @@ export const getMyBundles: QueryResolvers['getMyBundles'] = async (
 
 export const getUserBundles: QueryResolvers['getUserBundles'] = async (
   _parent,
-  { steamId, sort }
+  { sort },
+  context
 ) => {
-  if (!isValidSteamId(steamId)) {
-    return [];
-  }
+  const { id } = await requireUser(context as GraphQLContext);
 
   const user = await prisma.user.findUnique({
-    where: { steamId },
+    where: { id },
     include: {
       userBundles: {
         include: {
@@ -255,16 +249,13 @@ const findBundlesForAppId = async (appId: string) => {
 
 export const updateUserBundles: QueryResolvers['updateUserBundles'] = async (
   _parent,
-  { steamId }
+  _args,
+  context
 ) => {
-  if (!isValidSteamId(steamId)) {
-    return [];
-  }
+  const user = await requireUser(context as GraphQLContext);
+  const { steamId } = user;
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { steamId },
-    });
 
     const res = await axios.get(
       `https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${steamId}&include_appinfo=true&format=json`
@@ -363,17 +354,16 @@ export const updateUserBundles: QueryResolvers['updateUserBundles'] = async (
 };
 
 export const updateUserGameBundle: QueryResolvers['updateUserGameBundle'] =
-  async (_parent, { steamId, gameName }) => {
-    if (!isValidSteamId(steamId) || !gameName || gameName.trim().length === 0) {
+  async (_parent, { gameName }, context) => {
+    const user = await requireUser(context as GraphQLContext);
+
+    if (!gameName || gameName.trim().length === 0) {
       return null;
     }
 
     const sanitizedGameName = sanitizeGameName(gameName);
 
     try {
-      const user = await prisma.user.findUnique({
-        where: { steamId },
-      });
 
       // Find the game's app ID
       const appId = await findGameAppId(sanitizedGameName);
