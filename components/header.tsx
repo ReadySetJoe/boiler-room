@@ -1,53 +1,92 @@
-import { Box, Toolbar, Typography } from '@mui/material';
-import Image from 'next/image';
+import MenuIcon from '@mui/icons-material/Menu';
+import {
+  Box,
+  IconButton,
+  Menu,
+  MenuItem,
+  Toolbar,
+  Typography,
+} from '@mui/material';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { useState } from 'react';
+import { NAV_LINKS } from '../lib/features';
+import Logo from './Logo';
 import Login from './login';
 
 const Header = () => {
+  const { pathname } = useRouter();
+  const [anchor, setAnchor] = useState<null | HTMLElement>(null);
+  const isActive = (href: string) => pathname === href;
+
   return (
     <Toolbar
       component="nav"
-      sx={{
-        paddingTop: '16px',
-        paddingBottom: '6px',
-        display: 'flex',
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        backgroundColor: '#000000',
-      }}
-      role="navigation"
       aria-label="Main navigation"
+      sx={{ gap: 3, py: 1, justifyContent: 'space-between' }}
     >
-      <Link href="/" aria-label="Go to homepage">
-        <Image
-          src="/logo-title.svg"
-          alt="Steam Boiler Room logo"
-          width={200}
-          height={50}
-          priority
-        />
+      <Link href="/" aria-label="Boiler Room home" style={{ display: 'flex' }}>
+        <Logo />
       </Link>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-        <Link
-          href="/"
-          style={{ textDecoration: 'none' }}
-          aria-label="Home page"
+
+      <Box
+        sx={{
+          display: { xs: 'none', md: 'flex' },
+          alignItems: 'center',
+          gap: 3,
+          flex: 1,
+          ml: 2,
+        }}
+      >
+        {NAV_LINKS.map(({ label, href }) => (
+          <Link key={href} href={href} style={{ textDecoration: 'none' }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: isActive(href) ? 'primary.main' : 'text.secondary',
+                borderBottom: '2px solid',
+                borderColor: isActive(href) ? 'primary.main' : 'transparent',
+                py: 0.5,
+                transition: 'color 0.15s',
+                '&:hover': { color: 'text.primary' },
+              }}
+            >
+              {label}
+            </Typography>
+          </Link>
+        ))}
+      </Box>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <IconButton
+          sx={{ display: { xs: 'inline-flex', md: 'none' } }}
+          aria-label="Open navigation menu"
+          aria-haspopup="true"
+          aria-expanded={anchor ? 'true' : undefined}
+          onClick={e => setAnchor(e.currentTarget)}
         >
-          <Typography
-            sx={{
-              display: {
-                xs: 'none',
-                sm: 'block',
-              },
-              color: 'text.primary',
-              '&:hover': { color: 'primary.main' },
-            }}
-          >
-            Home
-          </Typography>
-        </Link>
+          <MenuIcon />
+        </IconButton>
         <Login />
       </Box>
+
+      <Menu
+        anchorEl={anchor}
+        open={Boolean(anchor)}
+        onClose={() => setAnchor(null)}
+      >
+        {NAV_LINKS.map(({ label, href }) => (
+          <MenuItem
+            key={href}
+            component={Link}
+            href={href}
+            selected={isActive(href)}
+            onClick={() => setAnchor(null)}
+          >
+            {label}
+          </MenuItem>
+        ))}
+      </Menu>
     </Toolbar>
   );
 };

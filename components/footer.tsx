@@ -12,7 +12,7 @@ const Footer = () => (
       height: 60,
       borderTop: '1px solid',
       borderColor: 'divider',
-      bgcolor: 'background.paper',
+      bgcolor: 'background.default',
       position: 'sticky',
       bottom: 0,
       display: 'flex',
@@ -21,7 +21,7 @@ const Footer = () => (
     }}
   >
     <Stack direction="row" spacing={1} alignItems="center">
-      <Typography variant="body2">Made by Joe Powers</Typography>
+      <Typography variant="body2" color="text.secondary">Made by Joe Powers</Typography>
       <IconButton
         href="https://github.com/ReadySetJoe"
         target="_blank"
@@ -37,7 +37,6 @@ const Footer = () => (
         rel="noopener noreferrer"
         size="small"
         aria-label="Visit Twitch channel"
-        sx={{ color: '#9146FF' }}
       >
         <Twitch size={18} />
       </IconButton>
@@ -47,7 +46,6 @@ const Footer = () => (
         rel="noopener noreferrer"
         size="small"
         aria-label="Visit LinkedIn profile"
-        sx={{ color: '#0A66C2' }}
       >
         <LinkedInIcon fontSize="small" />
       </IconButton>

@@ -1,7 +1,26 @@
 import axios from 'axios';
+import { GraphQLError } from 'graphql';
 import { QueryResolvers } from '../../generated/resolvers-types';
 
 const CHEAPSHARK_BASE = 'https://www.cheapshark.com/api/1.0';
+
+// CheapShark rejects requests without a descriptive User-Agent.
+const CHEAPSHARK_HEADERS = {
+  'User-Agent': 'SteamBoilerRoom/1.0 (price comparison)',
+};
+const CHEAPSHARK_TIMEOUT_MS = 8000;
+
+const cheapShark = <T>(path: string, params: Record<string, string | number>) =>
+  axios.get<T>(`${CHEAPSHARK_BASE}${path}`, {
+    params,
+    headers: CHEAPSHARK_HEADERS,
+    timeout: CHEAPSHARK_TIMEOUT_MS,
+  });
+
+const unavailable = () =>
+  new GraphQLError('Price service is unavailable. Please try again shortly.', {
+    extensions: { code: 'PRICE_SERVICE_UNAVAILABLE' },
+  });
 
 // Store ID to name/info mapping from CheapShark
 const STORE_INFO: Record<string, { name: string; icon: string; active: boolean }> = {
@@ -66,9 +85,11 @@ export const searchMultiStore: QueryResolvers['searchMultiStore'] = async (
   }
 
   try {
-    const response = await axios.get<CheapSharkGame[]>(
-      `${CHEAPSHARK_BASE}/games?title=${encodeURIComponent(q)}&limit=10`
-    );
+    const response = await cheapShark<CheapSharkGame[]>('/games', {
+      title: q.trim(),
+      limit: 10,
+    });
+    if (!Array.isArray(response.data)) throw new Error('Unexpected response');
 
     return response.data.map(game => ({
       gameId: game.gameID,
@@ -81,7 +102,7 @@ export const searchMultiStore: QueryResolvers['searchMultiStore'] = async (
     }));
   } catch (error) {
     console.error('CheapShark search error:', error);
-    return [];
+    throw unavailable();
   }
 };
 
@@ -95,9 +116,10 @@ export const getGamePrices: QueryResolvers['getGamePrices'] = async (
   }
 
   try {
-    const response = await axios.get<CheapSharkGameDetails>(
-      `${CHEAPSHARK_BASE}/games?id=${gameId}`
-    );
+    const response = await cheapShark<CheapSharkGameDetails>('/games', {
+      id: gameId,
+    });
+    if (!response.data?.info) throw new Error('Unexpected response');
 
     const data = response.data;
 
@@ -151,6 +173,6 @@ export const getGamePrices: QueryResolvers['getGamePrices'] = async (
     };
   } catch (error) {
     console.error('CheapShark game details error:', error);
-    return null;
+    throw unavailable();
   }
 };

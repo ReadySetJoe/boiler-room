@@ -5,17 +5,15 @@ import {
   SortOrder,
   GetMyLibraryDocument,
   UpdateUserGameBundleDocument,
-} from '../../generated/graphql';
+} from '../generated/graphql';
 import { signIn, useSession } from 'next-auth/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
-  Alert,
   Box,
   Button,
   Card,
   CardContent,
   CardMedia,
-  CircularProgress,
   Container,
   FormControl,
   Grid,
@@ -26,56 +24,12 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { ConnectTwitch } from '../../components/connect-twitch';
 
 export default function Bundles() {
   const session = useSession();
-  const [subStatus, setSubStatus] = useState<{
-    loading: boolean;
-    isSubscribed: boolean;
-    error: string | null;
-  }>({
-    loading: true,
-    isSubscribed: false,
-    error: null,
-  });
   const [totalGames, setTotalGames] = useState(0);
   const [processedGames, setProcessedGames] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
-
-  useEffect(() => {
-    const checkSubscription = async () => {
-      if (!session?.data?.user.twitchId) {
-        setSubStatus(prev => ({ ...prev, loading: false }));
-        return;
-      }
-
-      try {
-        const response = await fetch('/api/check-twitch-sub', {
-          credentials: 'same-origin',
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to check subscription status');
-        }
-
-        const data = await response.json();
-        setSubStatus({
-          loading: false,
-          isSubscribed: data.isSubscribed,
-          error: null,
-        });
-      } catch (error) {
-        setSubStatus({
-          loading: false,
-          isSubscribed: false,
-          error: 'Failed to check subscription status',
-        });
-      }
-    };
-
-    checkSubscription();
-  }, [session?.data?.user.twitchId]);
 
   const [sortField, setSortField] = useState<BundleSortField>(
     BundleSortField.Discount
@@ -83,7 +37,7 @@ export default function Bundles() {
   const [sortOrder, setSortOrder] = useState<SortOrder>(SortOrder.Desc);
 
   const { data, refetch, loading } = useQuery(GetUserBundlesDocument, {
-    skip: session.status !== 'authenticated' || !subStatus.isSubscribed,
+    skip: session.status !== 'authenticated',
     variables: {
       steamId: session?.data?.user.steamId,
       sort: {
@@ -144,83 +98,13 @@ export default function Bundles() {
     return (
       <Container>
         <Typography variant="h4" sx={{ my: 3 }}>
-          Import Bundles
+          Scan Library
         </Typography>
         <Typography sx={{ my: 3 }}>
-          You need to be logged in to Steam before we can import your library.
+          You need to be logged in to Steam before we can scan your library.
         </Typography>
         <Button variant="contained" onClick={() => signIn('steam')}>
           Sign in
-        </Button>
-      </Container>
-    );
-  }
-
-  // Check if Twitch is connected
-  if (!session?.data?.user.twitchId) {
-    return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Import Bundles
-        </Typography>
-        <Typography sx={{ my: 3 }}>
-          Connect your Twitch account to access this premium feature.
-        </Typography>
-        <ConnectTwitch />
-      </Container>
-    );
-  }
-
-  // Check subscription status
-  if (subStatus.loading) {
-    return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Import Bundles
-        </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <CircularProgress size={20} />
-          <Typography>Checking subscription status...</Typography>
-        </Box>
-      </Container>
-    );
-  }
-
-  if (subStatus.error) {
-    return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Import Bundles
-        </Typography>
-        <Alert severity="error">{subStatus.error}</Alert>
-      </Container>
-    );
-  }
-
-  if (!subStatus.isSubscribed) {
-    return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Import Bundles
-        </Typography>
-        <Alert severity="warning" sx={{ mb: 2 }}>
-          This is a premium feature for Twitch subscribers only.
-        </Alert>
-        <Typography sx={{ mb: 2 }}>
-          Subscribe to joepowers on Twitch to unlock the full library import
-          feature.
-        </Typography>
-        <Button
-          href="https://twitch.tv/joepowers"
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="contained"
-          sx={{
-            bgcolor: '#9146FF',
-            '&:hover': { bgcolor: '#772CE8' },
-          }}
-        >
-          Subscribe Now
         </Button>
       </Container>
     );
@@ -236,7 +120,7 @@ export default function Bundles() {
         justifyContent="space-between"
       >
         <Typography variant="h4" sx={{ my: 3 }}>
-          Import Bundles
+          Scan Library
         </Typography>
         <Button
           onClick={handleRefreshBundles}

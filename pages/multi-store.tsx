@@ -2,7 +2,7 @@ import { useLazyQuery } from '@apollo/client';
 import {
   SearchMultiStoreDocument,
   GetGamePricesDocument,
-} from '../../generated/graphql';
+} from '../generated/graphql';
 import { signIn, useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import {
@@ -13,14 +13,12 @@ import {
   Card,
   CardContent,
   Chip,
-  CircularProgress,
   Container,
   Skeleton,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
-import { ConnectTwitch } from '../../components/connect-twitch';
 import { ExternalLink, TrendingDown, History } from 'lucide-react';
 
 interface GameOption {
@@ -32,59 +30,18 @@ interface GameOption {
 
 export default function MultiStoreSearch() {
   const session = useSession();
-  const [subStatus, setSubStatus] = useState<{
-    loading: boolean;
-    isSubscribed: boolean;
-    error: string | null;
-  }>({
-    loading: true,
-    isSubscribed: false,
-    error: null,
-  });
-
   const [search, setSearch] = useState('');
   const [options, setOptions] = useState<GameOption[]>([]);
   const [selectedGame, setSelectedGame] = useState<GameOption | null>(null);
 
-  const [searchMultiStore, { loading: searchLoading }] = useLazyQuery(
+  const [searchMultiStore, { loading: searchLoading, error: searchError }] = useLazyQuery(
     SearchMultiStoreDocument
   );
-  const [getGamePrices, { data: pricesData, loading: pricesLoading }] =
+  const [
+    getGamePrices,
+    { data: pricesData, loading: pricesLoading, error: pricesError },
+  ] =
     useLazyQuery(GetGamePricesDocument);
-
-  useEffect(() => {
-    const checkSubscription = async () => {
-      if (!session?.data?.user.twitchId) {
-        setSubStatus(prev => ({ ...prev, loading: false }));
-        return;
-      }
-
-      try {
-        const response = await fetch('/api/check-twitch-sub', {
-          credentials: 'same-origin',
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to check subscription status');
-        }
-
-        const data = await response.json();
-        setSubStatus({
-          loading: false,
-          isSubscribed: data.isSubscribed,
-          error: null,
-        });
-      } catch (error) {
-        setSubStatus({
-          loading: false,
-          isSubscribed: false,
-          error: 'Failed to check subscription status',
-        });
-      }
-    };
-
-    checkSubscription();
-  }, [session?.data?.user.twitchId]);
 
   useEffect(() => {
     const searchGames = async () => {
@@ -134,74 +91,6 @@ export default function MultiStoreSearch() {
     );
   }
 
-  if (!session?.data?.user.twitchId) {
-    return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Multi-Store Search
-        </Typography>
-        <Typography sx={{ my: 3 }}>
-          Connect your Twitch account to access this premium feature.
-        </Typography>
-        <ConnectTwitch />
-      </Container>
-    );
-  }
-
-  if (subStatus.loading) {
-    return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Multi-Store Search
-        </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <CircularProgress size={20} />
-          <Typography>Checking subscription status...</Typography>
-        </Box>
-      </Container>
-    );
-  }
-
-  if (subStatus.error) {
-    return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Multi-Store Search
-        </Typography>
-        <Alert severity="error">{subStatus.error}</Alert>
-      </Container>
-    );
-  }
-
-  if (!subStatus.isSubscribed) {
-    return (
-      <Container>
-        <Typography variant="h4" sx={{ my: 3 }}>
-          Multi-Store Search
-        </Typography>
-        <Alert severity="warning" sx={{ mb: 2 }}>
-          This is a premium feature for Twitch subscribers only.
-        </Alert>
-        <Typography sx={{ mb: 2 }}>
-          Subscribe to joepowers on Twitch to unlock multi-store search with
-          price comparison across 15+ stores.
-        </Typography>
-        <Button
-          href="https://twitch.tv/joepowers"
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="contained"
-          sx={{
-            bgcolor: '#9146FF',
-            '&:hover': { bgcolor: '#772CE8' },
-          }}
-        >
-          Subscribe Now
-        </Button>
-      </Container>
-    );
-  }
-
   const gameResult = pricesData?.getGamePrices;
   const stores = gameResult?.stores || [];
   const lowestPriceStore = stores.length > 0 ? stores[0] : null;
@@ -215,6 +104,12 @@ export default function MultiStoreSearch() {
         Search for a game and compare prices across Steam, Humble Bundle,
         Fanatical, GOG, Epic Games Store, and more.
       </Typography>
+
+      {searchError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {searchError.message}
+        </Alert>
+      )}
 
       <Autocomplete
         inputValue={search}
@@ -308,7 +203,7 @@ export default function MultiStoreSearch() {
 
           {/* Price comparison header */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-            <TrendingDown size={20} color="#4caf50" />
+            <TrendingDown size={20} color="#a4d007" />
             <Typography variant="subtitle1">
               Prices across {stores.length} stores
             </Typography>
@@ -327,8 +222,8 @@ export default function MultiStoreSearch() {
                 alignItems: 'center',
                 textDecoration: 'none',
                 transition: 'background-color 0.2s',
-                border: index === 0 ? '2px solid #4caf50' : '1px solid',
-                borderColor: index === 0 ? '#4caf50' : 'divider',
+                border: index === 0 ? '2px solid' : '1px solid',
+                borderColor: index === 0 ? 'success.main' : 'divider',
                 '&:hover': { bgcolor: 'action.hover' },
               }}
             >
@@ -416,7 +311,8 @@ export default function MultiStoreSearch() {
 
       {selectedGame && !pricesLoading && !gameResult && (
         <Alert severity="warning">
-          Could not fetch prices for this game. Please try again.
+          {pricesError?.message ??
+            'Could not fetch prices for this game. Please try again.'}
         </Alert>
       )}
     </Container>

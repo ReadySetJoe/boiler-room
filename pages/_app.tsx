@@ -11,22 +11,14 @@ import React from 'react';
 import { ApolloProvider } from '@apollo/client';
 import { AppBar, Container } from '@mui/material';
 import CssBaseline from '@mui/material/CssBaseline';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 
 import ErrorBoundary from '../components/ErrorBoundary';
 import Footer from '../components/footer';
 import Header from '../components/header';
 import { ToastProvider } from '../contexts/ToastContext';
 import client from '../lib/apollo';
-
-const darkTheme = createTheme({
-  palette: {
-    mode: 'dark',
-  },
-  typography: {
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
-  },
-});
+import theme from '../lib/theme';
 
 export default function App({
   Component,
@@ -38,11 +30,19 @@ export default function App({
   return (
     <ApolloProvider client={client}>
       <Head>
-        <title>Boiler Room: Steam Utilities with Utility (Hopefully)</title>
-        <link rel="icon" href="/favicon.ico" />
+        <title>Boiler Room: Steam bundles, libraries and prices</title>
+        <meta
+          name="description"
+          content="Find bundles for the games you own, compare prices across stores, and see what you and your friends can play together."
+        />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#000000" />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </Head>
       <SessionProvider session={session}>
-        <ThemeProvider theme={darkTheme}>
+        <ThemeProvider theme={theme}>
           <CssBaseline />
           <ToastProvider>
             <ErrorBoundary>
